@@ -12,6 +12,7 @@ import {
     ArrowRightStartOnRectangleIcon,
     StarIcon,
     ChatBubbleLeftRightIcon,
+    GiftIcon,
     QuestionMarkCircleIcon,
     BookOpenIcon,
     ShieldExclamationIcon,
@@ -56,6 +57,7 @@ export function Header() {
         { href: "/fantasy", label: "Fantasy Draft", icon: BoltIcon, status: "HOT" },
         { href: "/chat", label: "Banter Rooms", icon: ChatBubbleLeftRightIcon },
         { href: "/leaderboard", label: "Rankings", icon: TrophyIcon },
+        { href: "/awards", label: "Rewards", icon: GiftIcon },
     ]
 
     const isLoggedIn = status === "authenticated"

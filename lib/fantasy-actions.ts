@@ -1,7 +1,7 @@
 "use server"
 
 import { db } from "@/lib/db"
-import { users, schools, fantasyLineups, matches, quarterFinalPredictions, semiFinalPredictions, grandFinalPredictions } from "@/lib/db/schema"
+import { users, schools, fantasyLineups, matches, quarterFinalPredictions, semiFinalPredictions, grandFinalPredictions, awardClaims } from "@/lib/db/schema"
 import { eq, and, or, desc, sql, inArray, asc } from "drizzle-orm"
 import { auth } from "@/lib/auth"
 import { isPlayoffStage } from "@/lib/playoff-stages"
@@ -966,6 +966,7 @@ export async function saveGrandFinalPrediction(
 export async function getGrandFinalLeaderboard() {
     try {
         const results = await db.select({
+            userId: users.id,
             username: sql<string>`COALESCE(${users.username}, ${users.name})`,
             almaMater: users.almaMater,
             points: grandFinalPredictions.pointsEarned,
@@ -1216,5 +1217,169 @@ export async function getMyPlayoffPredictions() {
     } catch (error: any) {
         console.error("Error in getMyPlayoffPredictions:", error);
         return { success: false, error: error.message || "Failed to load your predictions" };
+    }
+}
+
+// ============================================
+// AWARD CLAIMS (GRAND FINAL + OVERALL TOP 3)
+// ============================================
+
+export type AwardCategory = "grand_final" | "overall";
+
+export type AwardWinner = {
+    userId: string
+    username: string
+    points: number
+    rank: number
+    category: AwardCategory
+    claimed: boolean
+    contact: string | null
+};
+
+export async function getAwardWinners(): Promise<AwardWinner[]> {
+    try {
+        const [gfBoard, overall] = await Promise.all([
+            getGrandFinalLeaderboard(),
+            getOverallLeaderboardForAwards(),
+        ]);
+
+        // Grand Final top 3 (by GF points, tie-break by overall total desc)
+        const overallByUser = new Map(overall.map(o => [o.userId, o.points]));
+        const gfTop: AwardWinner[] = [...gfBoard]
+            .sort((a, b) => b.points - a.points || (overallByUser.get(b.userId) ?? 0) - (overallByUser.get(a.userId) ?? 0))
+            .slice(0, 3)
+            .map((r, i) => ({
+                userId: r.userId,
+                username: r.username,
+                points: r.points,
+                rank: i + 1,
+                category: "grand_final",
+                claimed: false,
+                contact: null,
+            }));
+
+        // Overall top 3 by total fantasy points
+        const overallTop: AwardWinner[] = overall
+            .slice(0, 3)
+            .map((r, i) => ({
+                userId: r.userId,
+                username: r.username,
+                points: r.points,
+                rank: i + 1,
+                category: "overall",
+                claimed: false,
+                contact: null,
+            }));
+
+        const winners = [...gfTop, ...overallTop];
+
+        // Fetch existing claims to mark claimed state
+        const claims = await db.select().from(awardClaims);
+        const claimByKey = new Map<string, { status: string; contact: string }>();
+        for (const c of claims) {
+            const key = `${c.category}:${c.userId}`;
+            if (!claimByKey.has(key)) {
+                claimByKey.set(key, { status: c.status, contact: c.contact });
+            }
+        }
+
+        for (const w of winners) {
+            const claim = claimByKey.get(`${w.category}:${w.userId}`);
+            if (claim) {
+                w.claimed = true;
+                w.contact = claim.contact;
+            }
+        }
+
+        return winners;
+    } catch (error) {
+        console.error("Error in getAwardWinners:", error);
+        return [];
+    }
+}
+
+export async function submitAwardClaim(category: AwardCategory, contact: string) {
+    try {
+        const session = await auth();
+        if (!session?.user?.id) {
+            return { success: false, error: "Please log in to claim your reward." };
+        }
+        const userId = session.user.id;
+
+        const cleanContact = contact.trim();
+        if (!cleanContact) {
+            return { success: false, error: "Please enter a contact number." };
+        }
+        if (!/^[+0-9 ()-]{7,20}$/.test(cleanContact)) {
+            return { success: false, error: "Please enter a valid phone number." };
+        }
+
+        const winners = await getAwardWinners();
+        const myWin = winners.find(w => w.userId === userId && w.category === category);
+        if (!myWin) {
+            return { success: false, error: "You are not on the winner list for this category." };
+        }
+        if (myWin.claimed) {
+            return { success: false, error: "You have already submitted your number for this reward." };
+        }
+
+        const existing = await db.select({ id: awardClaims.id })
+            .from(awardClaims)
+            .where(and(
+                eq(awardClaims.userId, userId),
+                eq(awardClaims.category, category),
+            ))
+            .limit(1);
+
+        const id = `awc-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
+        const values = {
+            id,
+            userId,
+            category,
+            rank: myWin.rank,
+            contact: cleanContact,
+            status: "pending",
+            createdAt: new Date(),
+            updatedAt: new Date(),
+        };
+
+        if (existing.length > 0) {
+            await db.update(awardClaims)
+                .set({
+                    rank: myWin.rank,
+                    contact: cleanContact,
+                    status: "pending",
+                    updatedAt: new Date(),
+                })
+                .where(eq(awardClaims.id, existing[0].id));
+        } else {
+            await db.insert(awardClaims).values(values);
+        }
+
+        return { success: true, message: `Number submitted for the ${category === "grand_final" ? "Grand Final" : "Overall"} reward (#${myWin.rank}). Khakhatry Data Hub will reach out.` };
+    } catch (error: any) {
+        console.error("Error in submitAwardClaim:", error);
+        return { success: false, error: error.message || "Failed to submit your claim." };
+    }
+}
+
+type AwardBoardRow = { userId: string; username: string; points: number; overall?: number };
+
+async function getOverallLeaderboardForAwards(): Promise<AwardBoardRow[]> {
+    try {
+        const rows = await db.select({
+            userId: users.id,
+            username: sql<string>`COALESCE(${users.username}, ${users.name})`,
+            points: users.totalFantasyPoints,
+        })
+            .from(users)
+            .where(sql`${users.totalFantasyPoints} > 0`)
+            .orderBy(desc(users.totalFantasyPoints))
+            .limit(10);
+
+        return rows.map(r => ({ userId: r.userId, username: r.username, points: r.points }));
+    } catch (error) {
+        console.error("Error in getOverallLeaderboardForAwards:", error);
+        return [];
     }
 }

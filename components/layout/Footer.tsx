@@ -41,6 +41,11 @@ export function Footer() {
                                 </Link>
                             </li>
                             <li>
+                                <Link href="/awards" className="text-muted-foreground hover:text-foreground text-sm font-bold transition-colors flex items-center gap-2">
+                                    <Award className="h-4 w-4 opacity-50" /> Rewards
+                                </Link>
+                            </li>
+                            <li>
                                 <Link href="/" className="text-muted-foreground hover:text-foreground text-sm font-bold transition-colors flex items-center gap-2">
                                     <Shield className="h-4 w-4 opacity-50" /> Quiz Schedules
                                 </Link>
