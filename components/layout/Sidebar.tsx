@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { TrophyIcon as Trophy, StarIcon as Star, BoltIcon as Zap, ChatBubbleLeftRightIcon as MessageSquare } from "@heroicons/react/24/solid";
+import { TrophyIcon as Trophy, StarIcon as Star, BoltIcon as Zap, ChatBubbleLeftRightIcon as MessageSquare, GiftIcon as Gift } from "@heroicons/react/24/solid";
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 
@@ -10,6 +10,7 @@ const MAIN_MENU = [
     { label: "Fantasy Draft", icon: Zap, href: "/fantasy" },
     { label: "Banter Rooms", icon: MessageSquare, href: "/chat" },
     { label: "Rankings", icon: Trophy, href: "/leaderboard" },
+    { label: "Rewards", icon: Gift, href: "/awards" },
 ]
 
 export function Sidebar() {
