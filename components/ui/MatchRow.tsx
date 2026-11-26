@@ -8,6 +8,7 @@ import { normalizeMarketName, cn, getStageBadgeStyles } from "@/lib/utils"
 import { Match } from "@/lib/types"
 import { getMatchLockStatus } from "@/lib/match-utils"
 import { haptics } from "@/lib/haptics"
+import { UDL_TEAMS } from "@/lib/udl-teams-data"
 
 
 
@@ -167,12 +168,22 @@ export function MatchRow({
                     )}
                 </div>
                 <div className="flex flex-col gap-0.5">
-                    {participants.map((p, idx) => (
+                    {participants.map((p, idx) => {
+                        const udlInfo = UDL_TEAMS[p.schoolId];
+                        return (
                         <div key={p.schoolId} className="flex items-center justify-between group-hover:translate-x-0.5 transition-transform" style={{ transitionDelay: `${idx * 50}ms` }}>
-                            <div className="flex items-center gap-2 flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                                {udlInfo?.badge && (
+                                    <span className="text-[10px] shrink-0" title={udlInfo.title}>{udlInfo.badge}</span>
+                                )}
                                 <span className="text-[9px] sm:text-[10px] font-bold text-foreground truncate uppercase tracking-tighter">{p.name}</span>
+                                {udlInfo?.overallRating && (
+                                    <span className="text-[7.5px] font-black px-1 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 shrink-0" title={`Overall Rating: ${udlInfo.overallRating}/100`}>
+                                        {udlInfo.overallRating}
+                                    </span>
+                                )}
                                 {(!internalIsFinished && winProbabilities[idx] !== undefined) && (
-                                    <div className="flex items-center gap-1 shrink-0">
+                                    <div className="flex items-center gap-1 shrink-0 ml-auto mr-1">
                                         <div className="w-8 h-1 bg-muted rounded-full overflow-hidden">
                                             <div
                                                 className="h-full bg-primary  transition-all duration-1000"
@@ -184,7 +195,7 @@ export function MatchRow({
                                 )}
                             </div>
                         </div>
-                    ))}
+                    );})}
                 </div>
 
                 {/* Lock Indicator / Overdue Status */}

@@ -1,10 +1,11 @@
 import React, { useState } from "react"
 import { Match } from "@/lib/types"
-import { X, Trophy, Zap, Target, BarChart3, HelpCircle, Lock, Sparkles } from "lucide-react"
+import { X, Trophy, Zap, Target, BarChart3, HelpCircle, Lock, Sparkles, Shield, Award, ChevronDown, ChevronUp } from "lucide-react"
 import { OddsButton } from "./OddsButton"
 import { cn, normalizeMarketName } from "@/lib/utils"
 import { Selection } from "@/lib/store/context"
 import { getMatchLockStatus } from "@/lib/match-utils"
+import { UDL_TEAMS } from "@/lib/udl-teams-data"
 
 // ... (PROPS AND DESCRIPTIONS REMAIN SAME)
 
@@ -171,6 +172,100 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
                             ))}
                         </div>
                     </div>
+
+                    {/* UDL Case Study & Historical Analysis Card */}
+                    {participants.some(p => UDL_TEAMS[p.schoolId]) && (
+                        <div className="lg:col-span-12 mb-4 bg-slate-900/60 border border-emerald-500/20 p-5 sm:p-6 rounded-[2rem] relative overflow-hidden backdrop-blur-md shadow-lg">
+                            <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
+                            
+                            <div className="flex items-center justify-between mb-4 border-b border-white/5 pb-3">
+                                <div className="flex items-center gap-2.5">
+                                    <div className="p-2 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400">
+                                        <Trophy className="h-4 w-4" />
+                                    </div>
+                                    <div>
+                                        <div className="flex items-center gap-2">
+                                            <h3 className="text-xs font-black text-white uppercase tracking-widest">
+                                                UDL Historical Case Study & Form
+                                            </h3>
+                                            <span className="px-1.5 py-0.5 rounded text-[8px] font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 uppercase tracking-wider">
+                                                Last Semester Benchmark
+                                            </span>
+                                        </div>
+                                        <p className="text-[10px] text-slate-400 font-medium mt-0.5">
+                                            Odds and win probabilities are scientifically weighted using last tournament&apos;s performances and final rankings.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                {participants.map((p) => {
+                                    const team = UDL_TEAMS[p.schoolId];
+                                    if (!team) return null;
+                                    return (
+                                        <div 
+                                            key={p.schoolId} 
+                                            className="bg-slate-950/60 border border-white/5 rounded-2xl p-4 flex flex-col justify-between hover:border-emerald-500/30 transition-colors"
+                                        >
+                                            <div>
+                                                <div className="flex items-start justify-between gap-2 mb-2">
+                                                    <div>
+                                                        <div className="flex items-center gap-1.5">
+                                                            {team.badge && <span className="text-base">{team.badge}</span>}
+                                                            <h4 className="text-xs font-black text-white uppercase tracking-tight">{team.name}</h4>
+                                                        </div>
+                                                        <span className="text-[9px] font-bold text-emerald-400 uppercase tracking-widest">{team.title}</span>
+                                                    </div>
+                                                    <div className="text-right shrink-0">
+                                                        <span className="text-lg font-black text-emerald-400 leading-none">{team.overallRating}</span>
+                                                        <span className="text-[9px] text-slate-500 block font-bold">/ 100</span>
+                                                    </div>
+                                                </div>
+
+                                                <div className="grid grid-cols-3 gap-2 mb-3 bg-white/[0.02] p-2 rounded-xl border border-white/5 text-center">
+                                                    <div>
+                                                        <span className="text-[8px] font-bold text-slate-500 uppercase block">Attack</span>
+                                                        <span className="text-[11px] font-black text-white">{team.attack}</span>
+                                                    </div>
+                                                    <div>
+                                                        <span className="text-[8px] font-bold text-slate-500 uppercase block">Midfield</span>
+                                                        <span className="text-[11px] font-black text-white">{team.midfield}</span>
+                                                    </div>
+                                                    <div>
+                                                        <span className="text-[8px] font-bold text-slate-500 uppercase block">Defense</span>
+                                                        <span className="text-[11px] font-black text-white">{team.defense}</span>
+                                                    </div>
+                                                </div>
+
+                                                <div className="mb-2 text-[10px]">
+                                                    <span className="text-slate-500 font-bold uppercase text-[8px] block mb-0.5">Last Semester Finish:</span>
+                                                    <span className="font-semibold text-slate-200 bg-white/5 px-2 py-0.5 rounded inline-block">
+                                                        {team.lastSemesterFinish}
+                                                    </span>
+                                                </div>
+
+                                                <p className="text-[10px] text-slate-400 leading-relaxed italic">
+                                                    &ldquo;{team.caseStudyNotes}&rdquo;
+                                                </p>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+
+                            {/* Special Highlight for Last Semester Grand Finalists */}
+                            {participants.some(p => p.schoolId === 'sch-umat-mining' || p.schoolId === 'sch-umat-geological') && (
+                                <div className="mt-4 p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl flex items-center gap-3">
+                                    <span className="text-lg">⭐</span>
+                                    <div className="text-[10px] text-amber-200">
+                                        <strong className="text-white font-black uppercase tracking-wider block">Grand Final Case Study Context</strong>
+                                        In the last UDL tournament, the Grand Final ended in a legendary clash between <strong>Mining Engineering</strong> and <strong>Geological Engineering</strong>, with Mining prevailing in a nail-biting penalty shootout. Both teams enter as the highest-rated favorites of this tournament.
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    )}
 
                     {/* Left Column: Main Markets */}
                     <div className="lg:col-span-7 space-y-2">
