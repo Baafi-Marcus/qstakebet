@@ -1,8 +1,8 @@
 "use server"
 
 import { db } from "@/lib/db"
-import { users, schools } from "@/lib/db/schema"
-import { eq, asc, sql, ne, and } from "drizzle-orm"
+import { users, schools, bets, wallets, transactions, bonuses, matches } from "@/lib/db/schema"
+import { eq, asc, desc, sql, ne, and, gt, inArray } from "drizzle-orm"
 import { auth } from "@/lib/auth"
 
 /**
@@ -104,24 +104,140 @@ export async function getUserProfileSummary() {
 /**
  * Updates user profile information.
  */
-export async function updateUserProfile(formData: { name?: string; phone?: string }) {
+export async function getUserBetsWithDetails() {
     const session = await auth()
     if (!session?.user?.id) return { success: false, error: "Unauthorized" }
 
     try {
         const userId = session.user.id
-        await db.update(users)
-            .set({
-                name: formData.name,
-                phone: formData.phone,
-                updatedAt: new Date()
-            })
-            .where(eq(users.id, userId))
+        const userBets = await db.select()
+            .from(bets)
+            .where(eq(bets.userId, userId))
+            .orderBy(desc(bets.createdAt))
+            .limit(100)
 
-        return { success: true }
+        if (!userBets.length) return { success: true, bets: [] }
+
+        // Filter out virtual bets for the main My Bets page
+        const sportsBets = userBets.filter(bet => {
+            const selections = bet.selections as any[]
+            return !selections.some(s => s.matchId?.startsWith('vmt-') || s.matchId?.startsWith('vr-'))
+        }).slice(0, 50)
+
+        if (!sportsBets.length) return { success: true, bets: [] }
+
+        // 1. Collect all unique match IDs from all selections
+        const matchIds = new Set<string>()
+        sportsBets.forEach(bet => {
+            const selections = bet.selections as any[]
+            selections.forEach(s => {
+                if (s.matchId) matchIds.add(s.matchId)
+            })
+        })
+
+        const matchIdArray = Array.from(matchIds)
+        const matchesData = matchIdArray.length > 0
+            ? await db.select().from(matches).where(inArray(matches.id, matchIdArray))
+            : []
+
+        const matchLookup = new Map(matchesData.map(m => [m.id, m]))
+
+        const enrichedBets = sportsBets.map(bet => {
+            const selections = (bet.selections as any[]).map(s => {
+                const currentMatch = matchLookup.get(s.matchId)
+                return {
+                    ...s,
+                    currentMatch: currentMatch ? {
+                        status: currentMatch.status,
+                        result: currentMatch.result,
+                        isLive: currentMatch.isLive,
+                        startTime: currentMatch.startTime
+                    } : null
+                }
+            })
+
+            return {
+                ...bet,
+                selections
+            }
+        })
+
+        return { success: true, bets: enrichedBets }
     } catch (e) {
-        console.error("Update profile error:", e)
+        console.error("Get user bets with details error:", e)
         return { success: false, error: "Internal Error" }
+    }
+}
+
+export async function getUserWalletDetails() {
+    const session = await auth()
+    if (!session?.user?.id) return { success: false, error: "Unauthorized" }
+
+    try {
+        const userId = session.user.id
+        const walletRows = await db.select().from(wallets).where(eq(wallets.userId, userId)).limit(1)
+        const wallet = walletRows[0]
+
+        const history = await db.select()
+            .from(transactions)
+            .where(eq(transactions.userId, userId))
+            .orderBy(desc(transactions.createdAt))
+            .limit(20)
+
+        return {
+            success: true,
+            wallet: {
+                balance: wallet?.balance || 0,
+                bonusBalance: wallet?.bonusBalance || 0,
+                lockedBalance: wallet?.lockedBalance || 0
+            },
+            transactions: history
+        }
+    } catch (e) {
+        console.error("Get user wallet details error:", e)
+        return { success: false, error: "Internal Error" }
+    }
+}
+
+export async function getUserBonusesCount() {
+    const session = await auth()
+    if (!session?.user?.id) return { success: false, count: 0 }
+
+    try {
+        const result = await db.select({
+            count: sql<number>`count(*)`
+        })
+            .from(bonuses)
+            .where(and(
+                eq(bonuses.userId, session.user.id),
+                eq(bonuses.status, "active")
+            ))
+
+        return { success: true, count: Number(result[0]?.count) || 0 }
+    } catch (e) {
+        console.error("Get bonuses count error:", e)
+        return { success: false, count: 0 }
+    }
+}
+
+export async function getUserGifts() {
+    const session = await auth()
+    if (!session?.user?.id) return { success: false, gifts: [] }
+
+    try {
+        const activeGifts = await db.select()
+            .from(bonuses)
+            .where(and(
+                eq(bonuses.userId, session.user.id),
+                eq(bonuses.status, "active"),
+                gt(bonuses.amount, 0)
+            ))
+            .orderBy(desc(bonuses.expiresAt))
+
+        return { success: true, gifts: activeGifts }
+    } catch (e) {
+        console.error("Get user gifts error:", e)
+        return { success: false, gifts: [] }
     }
 }
 

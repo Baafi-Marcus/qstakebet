@@ -2,84 +2,97 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { HomeIcon as Home, UserIcon as User, BoltIcon as Zap, TrophyIcon as Trophy, ChatBubbleLeftRightIcon as MessageSquare } from "@heroicons/react/24/solid";
+import { HomeIcon as Home, UserIcon as User, TrophyIcon as Trophy, TicketIcon as Ticket } from "@heroicons/react/24/solid"
 import { cn } from "@/lib/utils"
-import { useRef, useLayoutEffect } from "react"
-import gsap from "gsap"
+import { useBetSlip } from "@/lib/store/useBetSlip"
+import { useRef } from "react"
 import { haptics } from "@/lib/haptics"
-
-const navItems = [
-    { label: "Home", icon: Home, href: "/" },
-    { label: "Fantasy", icon: Zap, href: "/fantasy" },
-    { label: "Banter", icon: MessageSquare, href: "/chat" },
-    { label: "Rankings", icon: Trophy, href: "/leaderboard" },
-    { label: "Profile", icon: User, href: "/account/profile" },
-]
 
 export function BottomNav() {
     const pathname = usePathname()
-
+    const { selections, toggleSlip, isOpen } = useBetSlip()
     const navRef = useRef<HTMLDivElement>(null)
-    const indicatorRef = useRef<HTMLDivElement>(null)
-    const itemsRef = useRef<(HTMLAnchorElement | null)[]>([])
 
-    useLayoutEffect(() => {
-        const activeIndex = navItems.findIndex(item => pathname === item.href)
-        if (activeIndex !== -1 && itemsRef.current[activeIndex] && indicatorRef.current) {
-            const activeItem = itemsRef.current[activeIndex]
-            const bounds = activeItem.getBoundingClientRect()
-            const navBounds = navRef.current?.getBoundingClientRect()
-
-            if (navBounds) {
-                gsap.to(indicatorRef.current, {
-                    x: bounds.left - navBounds.left + (bounds.width / 2) - 16,
-                    duration: 0.5,
-                    ease: "elastic.out(1, 0.8)",
-                    opacity: 1
-                })
-            }
-        } else if (indicatorRef.current) {
-            gsap.to(indicatorRef.current, { opacity: 0, duration: 0.3 })
-        }
-    }, [pathname])
-
-    if (pathname?.startsWith('/admin') || pathname?.startsWith('/auth')) return null;
+    if (pathname?.startsWith('/admin') || pathname?.startsWith('/auth')) return null
 
     const handleNavClick = () => {
         haptics.light()
     }
 
+    const handleSlipToggle = () => {
+        haptics.medium()
+        toggleSlip()
+    }
+
     return (
         <div className="fixed bottom-6 left-4 right-4 z-[100] lg:hidden" ref={navRef}>
             {/* Glassmorphic Background */}
-            <div className="absolute inset-0 bg-background/80 backdrop-blur-xl border border-border shadow-[0_20px_50px_rgba(0,0,0,0.5)] rounded-[2rem]" />
+            <div className="absolute inset-0 bg-background/90 backdrop-blur-xl border border-border shadow-[0_20px_50px_rgba(0,0,0,0.5)] rounded-[2rem]" />
 
-            {/* Sliding Active Indicator */}
-            <div
-                ref={indicatorRef}
-                className="absolute top-1 h-1 w-8 bg-primary rounded-full blur-[2px] opacity-0"
-                style={{ pointerEvents: 'none' }}
-            />
+            <div className="relative h-16 flex items-center justify-around px-4">
+                {/* Home */}
+                <Link
+                    href="/"
+                    onClick={handleNavClick}
+                    className={cn(
+                        "flex flex-col items-center justify-center gap-1 transition-all active:scale-90 flex-1",
+                        pathname === "/" ? "text-primary font-bold" : "text-muted-foreground hover:text-foreground/80"
+                    )}
+                >
+                    <Home className="h-5 w-5" />
+                    <span className="text-[8px] font-black uppercase tracking-widest">Home</span>
+                </Link>
 
-            <div className="relative h-16 flex items-center justify-around px-2">
-                {navItems.map((item, idx) => {
-                    const isActive = pathname === item.href
-                    return (
-                        <Link
-                            key={item.label}
-                            href={item.href}
-                            ref={el => { itemsRef.current[idx] = el }}
-                            onClick={handleNavClick}
-                            className={cn(
-                                "flex flex-col items-center justify-center gap-1 transition-all active:scale-90 flex-1",
-                                isActive ? "text-primary" : "text-muted-foreground hover:text-foreground/80"
-                            )}
-                        >
-                            <item.icon className={cn("h-5 w-5", isActive && "fill-primary/20")} />
-                            <span className="text-[8px] font-black uppercase tracking-widest">{item.label}</span>
-                        </Link>
-                    )
-                })}
+                {/* Central Action: Bet Slip */}
+                <div className="relative -mt-6 flex flex-col items-center">
+                    <button
+                        onClick={handleSlipToggle}
+                        className={cn(
+                            "h-14 w-14 rounded-2xl flex items-center justify-center transition-all active:scale-95 shadow-xl relative overflow-hidden group cursor-pointer",
+                            isOpen || selections.length > 0
+                                ? "bg-primary text-slate-950 shadow-primary/40 font-black"
+                                : "bg-card text-muted-foreground border border-border"
+                        )}
+                    >
+                        <Ticket className={cn("h-6 w-6 relative z-10", (isOpen || selections.length > 0) && "animate-pulse")} />
+
+                        {selections.length > 0 && (
+                            <div className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-slate-950 text-[9px] font-black text-primary shadow-lg">
+                                {selections.length}
+                            </div>
+                        )}
+                    </button>
+                    <span className={cn(
+                        "text-[8px] font-black uppercase tracking-widest mt-1 font-bold",
+                        isOpen ? "text-primary" : "text-muted-foreground"
+                    )}>Slip</span>
+                </div>
+
+                {/* Bets */}
+                <Link
+                    href="/account/bets"
+                    onClick={handleNavClick}
+                    className={cn(
+                        "flex flex-col items-center justify-center gap-1 transition-all active:scale-90 flex-1",
+                        pathname === "/account/bets" ? "text-primary font-bold" : "text-muted-foreground hover:text-foreground/80"
+                    )}
+                >
+                    <Trophy className="h-5 w-5" />
+                    <span className="text-[8px] font-black uppercase tracking-widest">Bets</span>
+                </Link>
+
+                {/* Profile */}
+                <Link
+                    href="/account/profile"
+                    onClick={handleNavClick}
+                    className={cn(
+                        "flex flex-col items-center justify-center gap-1 transition-all active:scale-90 flex-1",
+                        pathname === "/account/profile" ? "text-primary font-bold" : "text-muted-foreground hover:text-foreground/80"
+                    )}
+                >
+                    <User className="h-5 w-5" />
+                    <span className="text-[8px] font-black uppercase tracking-widest">Me</span>
+                </Link>
             </div>
         </div>
     )

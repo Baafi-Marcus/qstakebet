@@ -4,13 +4,19 @@ import { usePathname } from "next/navigation"
 import { BottomNav } from "./BottomNav"
 import { Header } from "./Header"
 import { Footer } from "./Footer"
+import { BetSlipSidebar } from "./BetSlipSidebar"
+import { FloatingBetSlipButton } from "./FloatingBetSlipButton"
 import { SessionProvider } from "next-auth/react"
-import React, { useEffect, useState } from "react"
-import { Announcement } from "@/lib/types"
+import React, { useEffect, useState, useContext } from "react"
+import { Announcement, Match } from "@/lib/types"
 import { AdBannerCarousel } from "@/components/home/AdBannerCarousel"
 import { getActiveAnnouncements } from "@/lib/announcement-actions"
 import { PullToRefresh } from "@/components/ui/PullToRefresh"
 import { SplashScreen } from "@/components/ui/SplashScreen"
+import { BetSlipProvider, BetSlipContext } from "@/lib/store/context"
+import { useBetSlip } from "@/lib/store/useBetSlip"
+import { MatchDetailsModal } from "@/components/ui/MatchDetailsModal"
+import { getMatchById } from "@/lib/data"
 
 export function ClientLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname()
@@ -31,41 +37,90 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
     if (isAdmin) {
         return (
             <SessionProvider>
-                <div className="min-h-screen bg-background">
-                    {children}
-                </div>
+                <BetSlipProvider>
+                    <div className="min-h-screen bg-background">
+                        {children}
+                    </div>
+                </BetSlipProvider>
             </SessionProvider>
         )
     }
 
+    const noBetslipPaths = [
+        '/auth',
+        '/admin',
+        '/help',
+        '/privacy',
+        '/terms',
+        '/cookies'
+    ]
+    const hideBetslip = noBetslipPaths.some(path => pathname?.startsWith(path))
+
     return (
         <SessionProvider>
-            <SplashScreen>
-                <div className="min-h-screen flex flex-col bg-background">
-                    {/* Sticky Main Header */}
-                    <Header />
+            <BetSlipProvider>
+                <SplashScreen>
+                    <div className="min-h-screen flex flex-col bg-background">
+                        {/* Sticky Main Header */}
+                        <Header />
 
-                    {/* Ad/Announcement Bar between Main Nav and SubNav - Visible on all client pages */}
-                    {announcements.length > 0 && (
-                        <AdBannerCarousel announcements={announcements} />
-                    )}
+                        {/* Ad/Announcement Bar between Main Nav and SubNav - Visible on all client pages */}
+                        {announcements.length > 0 && (
+                            <AdBannerCarousel announcements={announcements} />
+                        )}
 
-                    <div className="flex-1 flex flex-col">
-                        <PullToRefresh disabled={isAuthPage || isAdmin}>
-                            <main className="flex-1 min-w-0">
-                                {children}
-                            </main>
-                        </PullToRefresh>
+                        <div className="flex-1 flex flex-col">
+                            <PullToRefresh disabled={isAuthPage || isAdmin}>
+                                <main className="flex-1 min-w-0">
+                                    {children}
+                                </main>
+                            </PullToRefresh>
+                        </div>
+
+                        {/* Standard Footer */}
+                        {!isAuthPage && <Footer />}
+
+                        {/* Overlay components */}
+                        {!hideBetslip && (
+                            <>
+                                <BetSlipSidebar />
+                                <FloatingBetSlipButton />
+                                <GlobalMatchDetails />
+                            </>
+                        )}
+                        {!isAuthPage && <BottomNav />}
                     </div>
-
-                    {/* Standard Footer */}
-                    {!isAuthPage && <Footer />}
-
-                    {/* Overlay components */}
-                    {!isAuthPage && <BottomNav />}
-                </div>
-            </SplashScreen>
+                </SplashScreen>
+            </BetSlipProvider>
         </SessionProvider>
+    )
+}
+
+function GlobalMatchDetails() {
+    const context = useContext(BetSlipContext)
+    const { addSelection, checkSelected } = useBetSlip()
+    const [selectedMatch, setSelectedMatch] = useState<Match | null>(null)
+
+    useEffect(() => {
+        let active = true;
+        if (context?.selectedMatchId) {
+            getMatchById(context.selectedMatchId).then(match => {
+                if (active && match) setSelectedMatch(match)
+            })
+        }
+        return () => { active = false }
+    }, [context?.selectedMatchId])
+
+    const isMatchLoaded = selectedMatch && context?.selectedMatchId === selectedMatch.id;
+    if (!context?.selectedMatchId || !isMatchLoaded) return null
+
+    return (
+        <MatchDetailsModal
+            match={selectedMatch}
+            onClose={() => context?.setSelectedMatchId(null)}
+            onOddsClick={addSelection}
+            checkSelected={checkSelected}
+        />
     )
 }
 

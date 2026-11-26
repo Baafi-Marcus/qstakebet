@@ -66,6 +66,15 @@ export const matches = pgTable("matches", {
     createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const schoolStrengths = pgTable("school_strengths", {
+    id: text("id").primaryKey(),
+    schoolId: text("school_id").notNull().references(() => schools.id),
+    sportType: text("sport_type").notNull(),
+    gender: text("gender").notNull(),
+    rating: jsonb("rating").notNull(), // 0-100 score
+    updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // ============================================
 // USER AUTHENTICATION & WALLET SYSTEM
 // ============================================
@@ -121,40 +130,143 @@ export const sessions = pgTable("sessions", {
     createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Removed wallets table
+export const wallets = pgTable("wallets", {
+    id: text("id").primaryKey(), // Format: wlt-xxxxx
+    userId: text("user_id").notNull().references(() => users.id).unique(),
+    balance: real("balance").default(0).notNull(),
+    bonusBalance: real("bonus_balance").default(0).notNull(),
+    lockedBalance: real("locked_balance").default(0).notNull(), // Funds pending withdrawal or bonus turnover
+    turnoverWagered: real("turnover_wagered").default(0).notNull(), // Amount wagered since last deposit
+    currency: text("currency").default("GHS").notNull(), // Ghana Cedis
+    lastDepositAt: timestamp("last_deposit_at"),
+    lastWithdrawalAt: timestamp("last_withdrawal_at"),
+    createdAt: timestamp("created_at").defaultNow(),
+    updatedAt: timestamp("updated_at").defaultNow(),
+});
 
-// Removed transactions table
+export const bets = pgTable("bets", {
+    id: text("id").primaryKey(), // Format: bet-xxxxx
+    userId: text("user_id").notNull().references(() => users.id),
+    selections: jsonb("selections").notNull(), // Array of Selection objects
+    stake: real("stake").notNull(),
+    totalOdds: real("total_odds").notNull(),
+    potentialPayout: real("potential_payout").notNull(),
+    status: text("status").default("pending").notNull(), // "pending", "won", "lost", "void"
+    bonusUsed: text("bonus_id"), // If bonus was used
+    isBonusBet: boolean("is_bonus_bet").default(false).notNull(),
+    mode: text("mode").default("multi").notNull(), // "single", "multi"
+    bonusAmountUsed: real("bonus_amount_used").default(0),
+    bonusGiftAmount: real("bonus_gift_amount").default(0),
+    settledAt: timestamp("settled_at"),
+    createdAt: timestamp("created_at").defaultNow(),
+    updatedAt: timestamp("updated_at").defaultNow(),
+});
 
-// Removed bonuses, withdrawal_requests, and referrals tables
+export const transactions = pgTable("transactions", {
+    id: text("id").primaryKey(), // Format: txn-xxxxx
+    userId: text("user_id").notNull().references(() => users.id),
+    walletId: text("wallet_id").notNull().references(() => wallets.id),
+    type: text("type").notNull(), // "deposit", "withdrawal", "bet_stake", "bet_payout", "bonus", "referral_bonus"
+    amount: real("amount").notNull(),
+    balanceBefore: real("balance_before").notNull(),
+    balanceAfter: real("balance_after").notNull(),
+    reference: text("reference"), // bet ID, deposit reference, etc.
+    description: text("description"),
+
+    // Payment Fields
+    paymentProvider: text("payment_provider"), // "paystack", "moolre", "manual"
+    paymentReference: text("payment_reference"),
+    paymentStatus: text("payment_status"), // "pending", "success", "failed"
+    paymentMethod: text("payment_method"), // "mtn_momo", "telecel_cash", "at_money"
+    paymentMetadata: jsonb("payment_metadata"),
+
+    createdAt: timestamp("created_at").defaultNow(),
+    updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const bonuses = pgTable("bonuses", {
+    id: text("id").primaryKey(), // Format: bns-xxxxx
+    userId: text("user_id").notNull().references(() => users.id),
+    type: text("type").notNull(), // "welcome", "deposit", "referral", "free_bet", "cashback"
+    amount: real("amount").notNull(),
+    initialAmount: real("initial_amount").default(0),
+    status: text("status").default("active").notNull(), // "active", "used", "expired"
+
+    minOdds: real("min_odds"),
+    minSelections: integer("min_selections"),
+    expiresAt: timestamp("expires_at"),
+
+    usedAt: timestamp("used_at"),
+    betId: text("bet_id").references(() => bets.id),
+
+    createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const withdrawalRequests = pgTable("withdrawal_requests", {
+    id: text("id").primaryKey(), // Format: wrq-xxxxx
+    userId: text("user_id").notNull().references(() => users.id),
+    amount: real("amount").notNull(),
+    status: text("status").default("pending").notNull(), // "pending", "approved", "rejected", "paid"
+    paymentMethod: text("payment_method").notNull(), // "mtn_momo", "telecel_cash", "at_money"
+    accountNumber: text("account_number").notNull(),
+    accountName: text("account_name"),
+    adminId: text("admin_id").references(() => users.id),
+    adminNotes: text("admin_notes"),
+    createdAt: timestamp("created_at").defaultNow(),
+    updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const referrals = pgTable("referrals", {
+    id: text("id").primaryKey(),
+    referrerId: text("referrer_id").notNull().references(() => users.id),
+    referredUserId: text("referred_user_id").notNull().references(() => users.id),
+    referralCode: text("referral_code").notNull(),
+    referrerBonus: real("referrer_bonus").default(0),
+    referredBonus: real("referred_bonus").default(0),
+    status: text("status").default("pending").notNull(),
+    completedAt: timestamp("completed_at"),
+    createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const virtualSchoolStats = pgTable("virtual_school_stats", {
+    id: text("id").primaryKey(), // vss-xxxxx
+    schoolId: text("school_id").notNull().references(() => schools.id),
+    learningIndex: real("learning_index").default(0.0),
+    volatilityIndex: real("volatility_index").default(0.1),
+    matchesPlayed: integer("matches_played").default(0),
+    wins: integer("wins").default(0),
+    currentForm: real("current_form").default(1.0),
+    lastUpdated: timestamp("last_updated").defaultNow(),
+});
 
 export const realSchoolStats = pgTable("real_school_stats", {
     id: text("id").primaryKey(), // rss-xxxxx
     schoolId: text("school_id").notNull().references(() => schools.id),
-
-    // Context
     sportType: text("sport_type").default("football").notNull(),
     gender: text("gender").default("male").notNull(),
-
-    // Performance Tracking
     matchesPlayed: integer("matches_played").default(0),
     wins: integer("wins").default(0),
     losses: integer("losses").default(0),
     draws: integer("draws").default(0),
     goalsFor: integer("goals_for").default(0),
     goalsAgainst: integer("goals_against").default(0),
-    points: integer("points").default(0), // League Points (3 for win, 1 for draw)
-
-    currentForm: real("current_form").default(1.0), // 1.0 = Base
+    points: integer("points").default(0),
+    currentForm: real("current_form").default(1.0),
     lastUpdated: timestamp("last_updated").defaultNow(),
 });
 
-// Removed booked_bets table
+export const bookedBets = pgTable("booked_bets", {
+    id: text("id").primaryKey(),
+    code: text("code").notNull().unique(),
+    selections: jsonb("selections").notNull(),
+    createdAt: timestamp("created_at").defaultNow(),
+});
 
 export const apiKeys = pgTable("api_keys", {
     id: text("id").primaryKey(), // key-xxxxx
     key: text("key").notNull(),
-    provider: text("provider").default("github_models").notNull(), // "github_models", "openai"
-    label: text("label"), // e.g. "Primary Key", "Backup 1"
+    provider: text("provider").default("github_models").notNull(),
+    label: text("label"),
     isActive: boolean("is_active").default(true).notNull(),
     usageCount: integer("usage_count").default(0).notNull(),
     errorCount: integer("error_count").default(0).notNull(),
@@ -162,7 +274,19 @@ export const apiKeys = pgTable("api_keys", {
     createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Removed relations
+export const usersRelations = relations(users, ({ one }) => ({
+    wallet: one(wallets, {
+        fields: [users.id],
+        references: [wallets.userId],
+    }),
+}));
+
+export const walletsRelations = relations(wallets, ({ one }) => ({
+    user: one(users, {
+        fields: [wallets.userId],
+        references: [users.id],
+    }),
+}));
 
 
 export const matchHistory = pgTable("match_history", {
@@ -322,3 +446,15 @@ export type FantasyLineup = typeof fantasyLineups.$inferSelect;
 export type ChatRoom = typeof chatRooms.$inferSelect;
 export type ChatMessage = typeof chatMessages.$inferSelect;
 export type PendingResult = typeof pendingResults.$inferSelect;
+export type Wallet = typeof wallets.$inferSelect;
+export type Bet = typeof bets.$inferSelect;
+export type Transaction = typeof transactions.$inferSelect;
+export type Bonus = typeof bonuses.$inferSelect;
+export type WithdrawalRequest = typeof withdrawalRequests.$inferSelect;
+export type NewWithdrawalRequest = typeof withdrawalRequests.$inferInsert;
+export type Referral = typeof referrals.$inferSelect;
+export type ReferralClick = typeof referralClicks.$inferSelect;
+export type VirtualSchoolStat = typeof virtualSchoolStats.$inferSelect;
+export type RealSchoolStat = typeof realSchoolStats.$inferSelect;
+export type SchoolStrength = typeof schoolStrengths.$inferSelect;
+export type BookedBet = typeof bookedBets.$inferSelect;

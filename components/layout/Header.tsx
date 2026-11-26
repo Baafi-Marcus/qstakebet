@@ -21,6 +21,7 @@ import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { useSession, signOut } from "next-auth/react"
 import { getUserFantasyStats } from "@/lib/fantasy-actions"
+import { getUserWalletBalance } from "@/lib/wallet-actions"
 import { ThemeToggle } from "@/components/ui/ThemeToggle"
 
 export function Header() {
@@ -29,6 +30,7 @@ export function Header() {
     const [isProfileOpen, setIsProfileOpen] = useState(false)
     const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false)
     const [points, setPoints] = useState<number | null>(null)
+    const [balance, setBalance] = useState<number | null>(null)
     const pathname = usePathname()
 
     React.useEffect(() => {
@@ -37,6 +39,9 @@ export function Header() {
                 if (data.success) {
                     setPoints(data.totalFantasyPoints ?? 0)
                 }
+            })
+            getUserWalletBalance().then(data => {
+                setBalance(data.balance)
             })
         }
     }, [status])
@@ -114,12 +119,18 @@ export function Header() {
                         <ThemeToggle />
                         {isLoggedIn ? (
                             <>
+                                <div className="flex items-center gap-1.5 md:gap-2 bg-muted/60 rounded-full px-2.5 md:px-3 py-1 border border-border h-9">
+                                    <span className="text-[10px] md:text-xs font-black uppercase text-primary">GHS</span>
+                                    <span className="text-xs md:text-sm font-mono font-black text-foreground">
+                                        {balance !== null ? balance.toFixed(2) : "0.00"}
+                                    </span>
+                                </div>
                                 <Link
-                                    href="/fantasy"
-                                    className="bg-primary hover:bg-primary/90 text-white font-black px-3 py-2 md:px-4 rounded-lg text-[10px] md:text-xs transition-standard shadow-lg shadow-primary/20 flex items-center gap-2"
+                                    href="/account/deposit"
+                                    className="bg-primary hover:bg-primary/90 text-slate-950 font-black px-3 py-2 md:px-4 rounded-lg text-[10px] md:text-xs transition-standard shadow-lg shadow-primary/20 flex items-center gap-1.5 shrink-0"
                                 >
-                                    <BoltIcon className="h-3 w-3" />
-                                    <span className="hidden sm:inline">MY SQUAD</span>
+                                    <BoltIcon className="h-3.5 w-3.5" />
+                                    <span>DEPOSIT</span>
                                 </Link>
 
                                 <div className="relative hidden md:block">
