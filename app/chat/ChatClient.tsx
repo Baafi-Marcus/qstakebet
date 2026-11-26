@@ -54,9 +54,9 @@ type ChatClientProps = {
 }
 
 const GLOBAL_CHANNELS = [
-    { id: "fantasy-tavern", name: "The Fantasy Tavern", desc: "General NSMQ chat, draft tips, and fantasy banter" },
-    { id: "kumasi-derby", name: "The Kumasi Derby", desc: "Ashanti region schools banter & matchups" },
-    { id: "central-wave", name: "The Central Wave", desc: "Central region schools trash talk & standings" }
+    { id: "betting-lounge", name: "The Betting Lounge", desc: "Live match discussions, betting tips, and slip banter" },
+    { id: "udl-derby", name: "UDL Campus Derby", desc: "Departmental rivalries, match predictions & trash talk" },
+    { id: "champions-zone", name: "Champions & Heavyweights Zone", desc: "Mining, Geology, Petroleum, CSE & campus heavyweights banter" }
 ]
 
 function getSchoolAcronym(name: string | null) {
@@ -80,7 +80,7 @@ function getSchoolAcronym(name: string | null) {
 export function ChatClient({ initialMessages, currentUser, activeGameWeek }: ChatClientProps) {
     // Rooms and Channels Navigation state
     const [sidebarTab, setSidebarTab] = useState<"global" | "custom">("global")
-    const [activeId, setActiveId] = useState<string>("fantasy-tavern") // can be channel id or custom room id
+    const [activeId, setActiveId] = useState<string>("betting-lounge") // can be channel id or custom room id
     const [customRooms, setCustomRooms] = useState<CustomRoom[]>([])
     const [mobileView, setMobileView] = useState<"sidebar" | "chat">("sidebar")
     
@@ -736,7 +736,7 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
                         <div className="flex flex-col gap-5">
                             <div>
                                 <h3 className="font-russo uppercase tracking-wider text-white text-md">Create Group</h3>
-                                <p className="text-[10px] text-slate-500 mt-1 font-semibold leading-normal">Build your private fantasy room and invite friends to compete.</p>
+                                <p className="text-[10px] text-slate-500 mt-1 font-semibold leading-normal">Build your private betting room and invite friends to share tips and banter.</p>
                             </div>
                             <form onSubmit={handleCreateRoom} className="space-y-4">
                                 <div>

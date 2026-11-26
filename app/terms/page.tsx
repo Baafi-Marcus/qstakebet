@@ -24,7 +24,7 @@ export default function TermsOfService() {
                 {/* Main Content Card */}
                 <div className="bg-card/40 border border-border/50 rounded-[2rem] p-8 md:p-12 shadow-2xl backdrop-blur-xl">
                     <p className="text-lg text-muted-foreground mb-10 leading-relaxed italic">
-                        These Terms and Conditions (&ldquo;Terms&rdquo;) govern the use of the QSTAKEbet platform (&ldquo;Platform&rdquo;, &ldquo;Service&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;, &ldquo;our&rdquo;). By accessing or using QSTAKEbet, you agree to be legally bound by these Terms. QSTAKEbet is a <strong className="text-foreground">free-to-play fantasy game</strong> built around the National Science &amp; Maths Quiz (NSMQ). It is <strong className="text-foreground">not a betting or gambling service</strong>: no real-money wagers, deposits, or cash payouts exist on this Platform.
+                        These Terms and Conditions (&ldquo;Terms&rdquo;) govern the use of the QSTAKEbet platform (&ldquo;Platform&rdquo;, &ldquo;Service&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;, &ldquo;our&rdquo;). By accessing or using QSTAKEbet, you agree to be legally bound by these Terms.
                     </p>
 
                     <div className="space-y-12">
@@ -37,9 +37,9 @@ export default function TermsOfService() {
                                 <h2 className="text-2xl font-black text-foreground uppercase tracking-tight">1. About the Platform</h2>
                             </div>
                             <div className="space-y-4 text-muted-foreground leading-relaxed">
-                                <p>1.1 QSTAKEbet lets users build fantasy squads of NSMQ-participating schools, follow contest results, and earn fantasy points based on real NSMQ performance.</p>
-                                <p>1.2 All points, rankings, and leaderboard positions are <strong className="text-foreground">for entertainment and bragging rights only</strong>. They have no monetary value and cannot be bought, sold, transferred, or exchanged for cash or prizes.</p>
-                                <p>1.3 The Platform is not affiliated with, endorsed by, or officially connected to the National Science &amp; Maths Quiz, Primetime Limited, or any participating school.</p>
+                                <p>1.1 QSTAKEbet provides sports betting, match predictions, and tournament markets for campus sports leagues and collegiate tournaments.</p>
+                                <p>1.2 All bets, odds, accumulator boosts, and payouts are calculated and settled based on official match results in accordance with our betting rules.</p>
+                                <p>1.3 Users must bet responsibly and comply with local regulations and community guidelines.</p>
                             </div>
                         </section>
 
@@ -69,14 +69,14 @@ export default function TermsOfService() {
                             </div>
                         </section>
 
-                        {/* 4. FANTASY GAMEPLAY */}
+                        {/* 4. BETTING & SETTLEMENT */}
                         <section>
-                            <h2 className="text-2xl font-black text-foreground uppercase tracking-tight mb-4">4. Fantasy Gameplay and Scoring</h2>
+                            <h2 className="text-2xl font-black text-foreground uppercase tracking-tight mb-4">4. Betting Rules and Settlement</h2>
                             <div className="space-y-4 text-muted-foreground leading-relaxed">
-                                <p>4.1 Users draft squads of schools for specific matchdays within published lockout windows. Squads are locked once a matchday begins.</p>
-                                <p>4.2 Fantasy points are awarded based on official NSMQ contest results as recorded by the Platform, using the scoring rules displayed in the app.</p>
-                                <p>4.3 Scoring rules may be adjusted between matchdays. Any change will be applied prospectively and will not retroactively alter settled matchdays except to correct a demonstrable error.</p>
-                                <p>4.4 Where an official result is later corrected or revised, the Platform reserves the right to recompute affected scores.</p>
+                                <p>4.1 Bets are placed before the match kickoff time. Once a match begins, pre-match markets for that event are locked.</p>
+                                <p>4.2 Bets are settled based on official full-time match results (excluding extra time or penalties unless specifically stated in the market description).</p>
+                                <p>4.3 Multi-bet bonuses are applied to qualifying slips with 3 or more selections. Void or cancelled matches are settled at odds of 1.00.</p>
+                                <p>4.4 Where an official result is later corrected, the Platform reserves the right to adjust settled bets according to the final verified outcome.</p>
                             </div>
                         </section>
 

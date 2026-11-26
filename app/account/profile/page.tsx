@@ -1,15 +1,13 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { EyeIcon as Eye, EyeSlashIcon as EyeOff, Cog6ToothIcon as Settings, ChevronRightIcon as ChevronRight, GiftIcon as Gift, ArrowPathIcon as Loader2, ArrowRightStartOnRectangleIcon as LogOut, QuestionMarkCircleIcon as HelpCircle, BookOpenIcon as BookOpen, ChatBubbleLeftRightIcon as MessageSquare, TrophyIcon as Trophy, BoltIcon as Zap } from "@heroicons/react/24/solid";
-import { WalletIcon as Wallet, ArrowsRightLeftIcon as ArrowRightLeft, ArrowUpCircleIcon as ArrowUpFromLine } from "@heroicons/react/24/solid";
+import { Cog6ToothIcon as Settings, ChevronRightIcon as ChevronRight, ArrowPathIcon as Loader2, ArrowRightStartOnRectangleIcon as LogOut, QuestionMarkCircleIcon as HelpCircle, BookOpenIcon as BookOpen, ChatBubbleLeftRightIcon as MessageSquare, TrophyIcon as Trophy, BoltIcon as Zap, WalletIcon as Wallet, ArrowUpCircleIcon as ArrowUpFromLine } from "@heroicons/react/24/solid";
 import { getUserProfileSummary } from "@/lib/user-actions"
 import Link from "next/link"
 
 export default function ProfilePage() {
     const [loading, setLoading] = useState(true)
     const [data, setData] = useState<any>(null)
-    const [points, setPoints] = useState<number | null>(null)
     const [isLoggingOut, setIsLoggingOut] = useState(false)
 
     const handleLogout = () => {
@@ -22,9 +20,6 @@ export default function ProfilePage() {
             if (res.success) setData(res)
             setLoading(false)
         })
-        import("@/lib/fantasy-actions").then(m => m.getUserFantasyStats()).then(res => {
-            if (res.success) setPoints(res.totalFantasyPoints ?? 0)
-        })
     }, [])
 
     if (loading) return (
@@ -35,7 +30,7 @@ export default function ProfilePage() {
 
     if (!data) return <div className="p-8 text-center text-muted-foreground">Failed to load profile.</div>
 
-    const { user } = data
+    const { user, wallet } = data
 
     return (
         <div className="max-w-md mx-auto bg-card text-foreground min-h-[500px] rounded-3xl overflow-hidden shadow-2xl">
@@ -67,21 +62,29 @@ export default function ProfilePage() {
                 </div>
             </div>
 
-
-            {/* Fantasy Card */}
+            {/* Wallet Balance Card */}
             <div className="px-6 mb-6">
                 <div className="bg-card border border-border/50 rounded-3xl p-6 space-y-4">
                     <div className="space-y-1">
-                        <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Lifetime Points</p>
-                        <p className="text-3xl font-black text-foreground tracking-tighter">{points !== null ? points : "0"} pts</p>
+                        <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Available Balance</p>
+                        <p className="text-3xl font-black text-foreground tracking-tighter">
+                            GHS {wallet?.balance !== undefined ? Number(wallet.balance).toFixed(2) : "0.00"}
+                        </p>
                     </div>
                     <div className="flex gap-3">
                         <Link
-                            href="/fantasy"
-                            className="flex-1 py-3.5 bg-primary hover:bg-primary/90 text-primary-foreground font-black text-[10px] uppercase tracking-widest rounded-2xl transition-standard hover:-translate-y-0.5 flex items-center justify-center gap-2"
+                            href="/account/deposit"
+                            className="flex-1 py-3.5 bg-primary hover:bg-primary/90 text-slate-950 font-black text-[10px] uppercase tracking-widest rounded-2xl transition-standard hover:-translate-y-0.5 flex items-center justify-center gap-2"
                         >
                             <Zap className="h-4 w-4" />
-                            Draft Lineup
+                            DEPOSIT
+                        </Link>
+                        <Link
+                            href="/account/withdraw"
+                            className="flex-1 py-3.5 bg-muted hover:bg-muted/80 text-foreground font-black text-[10px] uppercase tracking-widest rounded-2xl transition-standard hover:-translate-y-0.5 flex items-center justify-center gap-2 border border-border"
+                        >
+                            <ArrowUpFromLine className="h-4 w-4" />
+                            WITHDRAW
                         </Link>
                     </div>
                 </div>
@@ -91,16 +94,20 @@ export default function ProfilePage() {
             <div className="bg-background rounded-t-[2.5rem] border-t border-border/50 pb-10">
                 <div className="grid grid-cols-3 gap-y-8 py-8 px-2">
                     <NavButton
-                        href="/leaderboard"
+                        href="/account/bets"
                         icon={Trophy}
-                        label="Leaderboard"
+                        label="My Bets"
+                    />
+                    <NavButton
+                        href="/account/wallet"
+                        icon={Wallet}
+                        label="Wallet"
                     />
                     <NavButton
                         href="/chat"
                         icon={MessageSquare}
                         label="Banter Rooms"
                     />
-
                     <NavButton
                         href="/help"
                         icon={HelpCircle}
@@ -109,7 +116,7 @@ export default function ProfilePage() {
                     <NavButton
                         href="/how-to-play"
                         icon={BookOpen}
-                        label="How to Play"
+                        label="Betting Rules"
                     />
                     <a
                         href="https://wa.me/233276019798"

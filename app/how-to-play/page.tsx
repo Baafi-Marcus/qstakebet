@@ -1,4 +1,4 @@
-import { BookOpenIcon as BookOpen, TrophyIcon as Trophy, BoltIcon as Zap, ViewfinderCircleIcon as Target, CheckCircleIcon as CheckCircle, UsersIcon as Users } from "@heroicons/react/24/solid";
+import { BookOpenIcon as BookOpen, TrophyIcon as Trophy, BoltIcon as Zap, ViewfinderCircleIcon as Target, CheckCircleIcon as CheckCircle, UsersIcon as Users, ArrowTrendingUpIcon as TrendingUp, TicketIcon as Ticket } from "@heroicons/react/24/solid";
 
 export default function HowToPlayPage() {
     return (
@@ -9,8 +9,8 @@ export default function HowToPlayPage() {
                     <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/20 mb-4">
                         <BookOpen className="h-8 w-8 text-primary" />
                     </div>
-                    <h1 className="text-4xl font-black text-foreground uppercase tracking-tight mb-3">How to Play</h1>
-                    <p className="text-muted-foreground text-lg font-medium">Your complete guide to QSTAKEbet, the NSMQ Fantasy platform</p>
+                    <h1 className="text-4xl font-black text-foreground uppercase tracking-tight mb-3">How to Bet</h1>
+                    <p className="text-muted-foreground text-lg font-medium">Your complete guide to betting on QSTAKEbet sports and campus tournaments</p>
                 </div>
 
                 {/* Steps */}
@@ -22,11 +22,11 @@ export default function HowToPlayPage() {
                                 <span className="text-primary font-black text-lg">1</span>
                             </div>
                             <div className="flex-1">
-                                <h3 className="text-xl font-black text-foreground uppercase mb-2">Create Your Account</h3>
-                                <p className="text-muted-foreground mb-3">Sign up with your email and create a secure password. Verify your account to get started on the leaderboard!</p>
+                                <h3 className="text-xl font-black text-foreground uppercase mb-2">Create & Fund Your Account</h3>
+                                <p className="text-muted-foreground mb-3">Register in seconds with your phone or email. Deposit funds into your GHS wallet via MoMo or card to instantly unlock betting balances and welcome bonuses.</p>
                                 <div className="flex items-center gap-2 text-sm text-emerald-400">
                                     <CheckCircle className="h-4 w-4" />
-                                    <span className="font-bold">Quick & Easy Registration</span>
+                                    <span className="font-bold">Instant Mobile Money Deposits</span>
                                 </div>
                             </div>
                         </div>
@@ -39,11 +39,28 @@ export default function HowToPlayPage() {
                                 <span className="text-primary font-black text-lg">2</span>
                             </div>
                             <div className="flex-1">
-                                <h3 className="text-xl font-black text-foreground uppercase mb-2">Build Your Fantasy Squad</h3>
-                                <p className="text-muted-foreground mb-3">Go to the <strong className="text-foreground">Fantasy</strong> page to assemble your dream team. Pick schools based on their tier, stick to your budget, and choose a captain for double points!</p>
-                                <div className="flex items-center gap-2 text-sm text-emerald-400">
-                                    <CheckCircle className="h-4 w-4" />
-                                    <span className="font-bold">Score based on real performance</span>
+                                <h3 className="text-xl font-black text-foreground uppercase mb-2">Select Your Matches & Markets</h3>
+                                <p className="text-muted-foreground mb-3">Browse live and upcoming fixtures from UDL campus leagues and major competitions. Tap on any odds to add selections to your bet slip.</p>
+                                <div className="bg-background/50 border border-border/50 rounded-xl p-4 mt-3">
+                                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">Popular Markets:</p>
+                                    <ul className="space-y-2 text-sm text-foreground/80">
+                                        <li className="flex items-start gap-2">
+                                            <Target className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                                            <span><strong className="text-foreground">1X2 (Match Winner):</strong> Predict Home win (1), Draw (X), or Away win (2).</span>
+                                        </li>
+                                        <li className="flex items-start gap-2">
+                                            <Target className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                                            <span><strong className="text-foreground">Over / Under Goals:</strong> Predict total goals scored (e.g. Over 2.5 means 3+ goals).</span>
+                                        </li>
+                                        <li className="flex items-start gap-2">
+                                            <Target className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                                            <span><strong className="text-foreground">Both Teams to Score (BTTS):</strong> Bet on whether both teams find the net.</span>
+                                        </li>
+                                        <li className="flex items-start gap-2">
+                                            <Target className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                                            <span><strong className="text-foreground">Double Chance & Handicap:</strong> Lower risk with 1X/X2 or back teams with goal advantages.</span>
+                                        </li>
+                                    </ul>
                                 </div>
                             </div>
                         </div>
@@ -56,24 +73,11 @@ export default function HowToPlayPage() {
                                 <span className="text-primary font-black text-lg">3</span>
                             </div>
                             <div className="flex-1">
-                                <h3 className="text-xl font-black text-foreground uppercase mb-2">Score Points Every Matchday</h3>
-                                <p className="text-muted-foreground mb-3">Your squad earns points based on how your schools actually perform in the NSMQ. Win a match for bonus points, win big for even more, and captain the school you trust most.</p>
-                                <div className="bg-background/50 border border-border/50 rounded-xl p-4 mt-3">
-                                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">Scoring:</p>
-                                    <ul className="space-y-2 text-sm text-foreground/80">
-                                        <li className="flex items-start gap-2">
-                                            <Target className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-                                            <span><strong className="text-foreground">Base points:</strong> Your schools earn points for every round they win on stage.</span>
-                                        </li>
-                                        <li className="flex items-start gap-2">
-                                            <Target className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-                                            <span><strong className="text-foreground">Win bonus (+2):</strong> Any school in your squad that wins its match adds extra points.</span>
-                                        </li>
-                                        <li className="flex items-start gap-2">
-                                            <Target className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-                                            <span><strong className="text-foreground">Margin bonus (+5):</strong> If a school wins by 10+ points over the runner-up, you bank a big bonus.</span>
-                                        </li>
-                                    </ul>
+                                <h3 className="text-xl font-black text-foreground uppercase mb-2">Boost Payouts with Multi-Bets</h3>
+                                <p className="text-muted-foreground mb-3">Combine multiple match selections on one slip for boosted payouts. The more events you add (3+ selections), the higher your multi-bet bonus percentage automatically climbs!</p>
+                                <div className="flex items-center gap-2 text-sm text-emerald-400">
+                                    <TrendingUp className="h-4 w-4" />
+                                    <span className="font-bold">Multi-Bet Accumulator Boosts</span>
                                 </div>
                             </div>
                         </div>
@@ -86,11 +90,11 @@ export default function HowToPlayPage() {
                                 <span className="text-primary font-black text-lg">4</span>
                             </div>
                             <div className="flex-1">
-                                <h3 className="text-xl font-black text-foreground uppercase mb-2">Join the Community Banter</h3>
-                                <p className="text-muted-foreground mb-3">Head over to the <strong className="text-foreground">Chat Rooms</strong>. Rep your school, banter with alumni, and discuss live tournaments as they happen.</p>
+                                <h3 className="text-xl font-black text-foreground uppercase mb-2">Instant Payouts & Booking Codes</h3>
+                                <p className="text-muted-foreground mb-3">Track your open bets in real time under <strong>My Bets</strong>. When your ticket wins, payouts are immediately credited to your wallet for fast withdrawal to your mobile money number. You can also generate <strong>Booking Codes</strong> to share slips with friends!</p>
                                 <div className="flex items-center gap-2 text-sm text-emerald-400">
-                                    <Users className="h-4 w-4" />
-                                    <span className="font-bold">Real-time Fan Community</span>
+                                    <Ticket className="h-4 w-4" />
+                                    <span className="font-bold">Direct MoMo Payouts</span>
                                 </div>
                             </div>
                         </div>
@@ -99,7 +103,7 @@ export default function HowToPlayPage() {
 
                 {/* CTA */}
                 <div className="mt-12 text-center">
-                    <p className="text-muted-foreground mb-4">Need help? Our support team is here for you!</p>
+                    <p className="text-muted-foreground mb-4">Need help or have questions about a bet? Our team is active 24/7!</p>
                     <a
                         href="https://wa.me/233276019798"
                         target="_blank"

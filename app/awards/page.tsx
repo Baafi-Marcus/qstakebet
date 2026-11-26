@@ -4,7 +4,7 @@ import { getAwardWinners } from "@/lib/fantasy-actions"
 import AwardsClient from "./AwardsClient"
 
 export const metadata: Metadata = {
-    title: "Rewards | NSMQfantasy",
+    title: "Rewards | QSTAKEbet",
     description: "Claim your Grand Final and Overall leaderboard rewards.",
 }
 

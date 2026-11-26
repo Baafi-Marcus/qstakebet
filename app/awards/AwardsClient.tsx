@@ -68,7 +68,7 @@ export default function AwardsClient({
                 <div className="relative z-10">
                     <div className="flex items-center gap-2 mb-2">
                         <GiftIcon className="h-6 w-6 text-amber-500" />
-                        <span className="text-xs font-black tracking-widest text-muted-foreground uppercase">NSMQfantasy · Season Rewards</span>
+                        <span className="text-xs font-black tracking-widest text-muted-foreground uppercase">QSTAKEbet · Promotions & Rewards</span>
                     </div>
                     <h1 className="text-3xl font-extrabold font-russo text-foreground">Rewards Hub</h1>
                     <p className="text-muted-foreground text-sm mt-1 max-w-xl">

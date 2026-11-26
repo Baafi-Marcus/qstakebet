@@ -24,7 +24,7 @@ export default function PrivacyPolicy() {
                 {/* Main Content Card */}
                 <div className="bg-card/40 border border-border/50 rounded-[2rem] p-8 md:p-12 shadow-2xl backdrop-blur-xl">
                     <p className="text-lg text-muted-foreground mb-10 leading-relaxed italic">
-                        This Privacy Policy explains how QSTAKEbet collects, uses, and protects personal data in compliance with the <strong className="text-emerald-500 italic">Data Protection Act, 2012 (Act 843) of Ghana</strong>. QSTAKEbet is a free-to-play NSMQ fantasy platform. We do not collect payment information, and we never sell your data.
+                        This Privacy Policy explains how QSTAKEbet collects, uses, and protects personal data in compliance with the <strong className="text-emerald-500 italic">Data Protection Act, 2012 (Act 843) of Ghana</strong>. QSTAKEbet is a sports betting and prediction platform. We prioritize your privacy and account security at all times.
                     </p>
 
                     <div className="space-y-12">
@@ -39,8 +39,8 @@ export default function PrivacyPolicy() {
                             <div className="space-y-4 text-muted-foreground leading-relaxed">
                                 <p>We collect and process the following types of data:</p>
                                 <ul className="list-disc pl-6 space-y-2">
-                                    <li><strong className="text-foreground">Account data</strong>: Your name, email address, phone number, and (optionally) your alma mater, provided during registration.</li>
-                                    <li><strong className="text-foreground">Gameplay data</strong>: Your fantasy squads, lineups, points, leaderboard standings, and referral activity.</li>
+                                    <li><strong className="text-foreground">Account data</strong>: Your name, email address, phone number, and alma mater or department, provided during registration.</li>
+                                    <li><strong className="text-foreground">Activity data</strong>: Your placed bets, transaction history, wallet balances, and referral activity.</li>
                                     <li><strong className="text-foreground">Technical data</strong>: IP address, device type, and browser settings, used for security and rate limiting.</li>
                                 </ul>
                                 <p>We do <strong className="text-foreground">not</strong> collect any payment card or mobile money details.</p>
@@ -59,7 +59,7 @@ export default function PrivacyPolicy() {
                                 <p>Your data is used strictly to:</p>
                                 <ul className="list-disc pl-6 space-y-2">
                                     <li>Create and manage your account and authenticate you.</li>
-                                    <li>Operate the fantasy game: record squads, calculate points, and maintain leaderboards.</li>
+                                    <li>Operate the platform: manage accounts, settle bets, process wallet transactions, and maintain user records.</li>
                                     <li>Send essential service messages, for example, a one-time SMS welcoming you after sign-up.</li>
                                     <li>Prevent fraud, abuse, and unauthorized access.</li>
                                     <li>Meet legal obligations required by Ghanaian law.</li>

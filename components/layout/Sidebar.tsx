@@ -6,11 +6,11 @@ import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 
 const MAIN_MENU = [
-    { label: "Home", icon: Star, href: "/" },
-    { label: "Fantasy Draft", icon: Zap, href: "/fantasy" },
+    { label: "Sportsbook", icon: Star, href: "/" },
+    { label: "My Bets", icon: Trophy, href: "/account/bets" },
+    { label: "Deposit", icon: Zap, href: "/account/deposit" },
+    { label: "Withdraw", icon: Gift, href: "/account/withdraw" },
     { label: "Banter Rooms", icon: MessageSquare, href: "/chat" },
-    { label: "Rankings", icon: Trophy, href: "/leaderboard" },
-    { label: "Rewards", icon: Gift, href: "/awards" },
 ]
 
 export function Sidebar() {

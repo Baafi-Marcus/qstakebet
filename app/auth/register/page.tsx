@@ -96,7 +96,7 @@ function RegisterForm() {
                             QSTAKE<span className="text-foreground">bet</span>
                         </h1>
                     </div>
-                    <p className="text-muted-foreground">Create your account and play NSMQ Fantasy</p>
+                    <p className="text-muted-foreground">Create your account and start betting on campus sports</p>
                 </div>
 
                 {/* Register Card */}
@@ -108,12 +108,12 @@ function RegisterForm() {
                         <h2 className="text-2xl font-bold text-foreground">Create Account</h2>
                     </div>
 
-                    {/* Fantasy Banner */}
+                    {/* Welcome Bonus Banner */}
                     <div className="mb-6 p-4 bg-primary/10 border border-primary/20 rounded-xl flex items-start gap-3">
                         <Gift className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
                         <div>
-                            <p className="text-sm font-semibold text-primary">Play NSMQ Fantasy!</p>
-                            <p className="text-xs text-muted-foreground mt-1">Draft your school squad, earn points every matchday and climb the leaderboard.</p>
+                            <p className="text-sm font-semibold text-primary">Welcome Bonus Awaiting You!</p>
+                            <p className="text-xs text-muted-foreground mt-1">Get complimentary GHS betting balance and up to 250% multi-bet boost on your slips.</p>
                         </div>
                     </div>
 

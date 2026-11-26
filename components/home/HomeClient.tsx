@@ -234,8 +234,7 @@ export function HomeClient({ initialMatches }: HomeClientProps) {
                 <div className="flex p-1 bg-slate-950/50 border border-white/5 rounded-2xl">
                     {[
                         { id: 'university', label: 'UDL Campus' },
-                        { id: 'all', label: 'All Fixtures' },
-                        { id: 'shs', label: 'SHS Games' }
+                        { id: 'all', label: 'All Fixtures' }
                     ].map((level) => (
                         <button
                             key={level.id}

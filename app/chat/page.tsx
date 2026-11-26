@@ -13,7 +13,7 @@ export default async function ChatPage() {
     }
 
     // Fetch initial messages for default channel
-    const initialMessages = await getChannelMessages("fantasy-tavern")
+    const initialMessages = await getChannelMessages("betting-lounge")
     const activeStage = await getActiveFantasyStage()
 
     return (

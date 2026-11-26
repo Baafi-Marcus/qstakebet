@@ -57,11 +57,11 @@ export function Header() {
         setIsLogoutConfirmOpen(false)
     }
 
-    const navLinks = [
-        { href: "/", label: "Home", icon: StarIcon },
-        { href: "/fantasy", label: "Fantasy Draft", icon: BoltIcon, status: "HOT" },
+    const navLinks: Array<{ href: string; label: string; icon: any; status?: string }> = [
+        { href: "/", label: "Sportsbook", icon: StarIcon },
+        { href: "/account/bets", label: "My Bets", icon: TrophyIcon },
+        { href: "/account/wallet", label: "Wallet", icon: BoltIcon },
         { href: "/chat", label: "Banter Rooms", icon: ChatBubbleLeftRightIcon },
-        { href: "/leaderboard", label: "Rankings", icon: TrophyIcon },
         { href: "/awards", label: "Rewards", icon: GiftIcon },
     ]
 
@@ -160,17 +160,24 @@ export function Header() {
                                                 <div className="px-4 py-4 border-b border-border bg-primary/10">
                                                     <div className="space-y-3">
                                                         <div>
-                                                            <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest mb-1">Lifetime Points</p>
-                                                            <p className="text-2xl font-black text-foreground tracking-tighter">{points !== null ? points : "0"} pts</p>
+                                                            <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest mb-1">Available Balance</p>
+                                                            <p className="text-2xl font-black text-foreground tracking-tighter">GHS {balance !== null ? balance.toFixed(2) : "0.00"}</p>
                                                         </div>
                                                         <div className="flex gap-2">
                                                             <Link
-                                                                href="/fantasy"
+                                                                href="/account/deposit"
                                                                 onClick={() => setIsProfileOpen(false)}
-                                                                className="flex-1 py-2.5 bg-primary hover:bg-primary text-white font-black text-[9px] uppercase tracking-widest rounded-xl transition-standard shadow-lg shadow-primary/20 flex items-center justify-center gap-1.5"
+                                                                className="flex-1 py-2.5 bg-primary hover:bg-primary/90 text-slate-950 font-black text-[9px] uppercase tracking-widest rounded-xl transition-standard shadow-lg shadow-primary/20 flex items-center justify-center gap-1.5"
                                                             >
                                                                 <BoltIcon className="h-3 w-3" />
-                                                                Draft Lineup
+                                                                DEPOSIT
+                                                            </Link>
+                                                            <Link
+                                                                href="/account/withdraw"
+                                                                onClick={() => setIsProfileOpen(false)}
+                                                                className="flex-1 py-2.5 bg-muted hover:bg-muted/80 text-foreground font-black text-[9px] uppercase tracking-widest rounded-xl transition-standard border border-border flex items-center justify-center gap-1.5"
+                                                            >
+                                                                WITHDRAW
                                                             </Link>
                                                         </div>
                                                     </div>
@@ -194,11 +201,18 @@ export function Header() {
                                                         <UserIcon className="h-4 w-4" /> My Profile
                                                     </Link>
                                                     <Link
-                                                        href="/fantasy"
+                                                        href="/account/bets"
                                                         onClick={() => setIsProfileOpen(false)}
                                                         className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-muted-foreground hover:bg-accent hover:text-foreground transition-all"
                                                     >
-                                                        <TrophyIcon className="h-4 w-4" /> My Lineup
+                                                        <TrophyIcon className="h-4 w-4" /> My Bets
+                                                    </Link>
+                                                    <Link
+                                                        href="/account/wallet"
+                                                        onClick={() => setIsProfileOpen(false)}
+                                                        className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-muted-foreground hover:bg-accent hover:text-foreground transition-all"
+                                                    >
+                                                        <BoltIcon className="h-4 w-4" /> Wallet & History
                                                     </Link>
                                                     <Link
                                                         href="/account/settings"
@@ -326,11 +340,11 @@ export function Header() {
                                         <UserIcon className="h-4 w-4" /> My Profile
                                     </Link>
                                     <Link
-                                        href="/fantasy"
+                                        href="/account/bets"
                                         onClick={() => setIsMenuOpen(false)}
                                         className="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold text-muted-foreground hover:bg-accent hover:text-foreground transition-all"
                                     >
-                                        <TrophyIcon className="h-4 w-4" /> My Lineup
+                                        <TrophyIcon className="h-4 w-4" /> My Bets
                                     </Link>
                                     <Link
                                         href="/how-to-play"
