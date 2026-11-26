@@ -191,6 +191,14 @@ async function seedUDL() {
 
         // Helper to generate realistic football odds
         function createFootballOdds(teamA, teamB, baseA, baseD, baseB) {
+            const dc1X = +(1 / (1/baseA + 1/baseD) * 0.92).toFixed(2);
+            const dc12 = +(1 / (1/baseA + 1/baseB) * 0.92).toFixed(2);
+            const dcX2 = +(1 / (1/baseD + 1/baseB) * 0.92).toFixed(2);
+
+            // DNB odds: adjust by removing the draw probability
+            const dnbA = +(baseA * (1 - 1/baseD)).toFixed(2);
+            const dnbB = +(baseB * (1 - 1/baseD)).toFixed(2);
+
             return {
                 main: {
                     [teamA]: baseA,
@@ -198,23 +206,73 @@ async function seedUDL() {
                     [teamB]: baseB
                 },
                 extended: {
-                    "1X2": {
+                    "Match Result (1X2)": {
                         [teamA]: baseA,
                         "Draw": baseD,
                         [teamB]: baseB
                     },
                     "Double Chance": {
-                        "1X": +(1 / (1/baseA + 1/baseD) * 0.92).toFixed(2),
-                        "12": +(1 / (1/baseA + 1/baseB) * 0.92).toFixed(2),
-                        "X2": +(1 / (1/baseD + 1/baseB) * 0.92).toFixed(2)
-                    },
-                    "Over/Under 2.5": {
-                        "Over 2.5": 1.95,
-                        "Under 2.5": 1.80
+                        "1X": dc1X,
+                        "12": dc12,
+                        "X2": dcX2
                     },
                     "Both Teams to Score": {
                         "Yes": 1.85,
                         "No": 1.90
+                    },
+                    "Draw No Bet": {
+                        [teamA]: Math.max(1.15, dnbA),
+                        [teamB]: Math.max(1.15, dnbB)
+                    },
+                    "Over/Under 0.5 Goals": {
+                        "Over 0.5": 1.08,
+                        "Under 0.5": 6.50
+                    },
+                    "Over/Under 1.5 Goals": {
+                        "Over 1.5": 1.35,
+                        "Under 1.5": 2.95
+                    },
+                    "Over/Under 2.5 Goals": {
+                        "Over 2.5": 1.95,
+                        "Under 2.5": 1.80
+                    },
+                    "Over/Under 3.5 Goals": {
+                        "Over 3.5": 3.20,
+                        "Under 3.5": 1.30
+                    },
+                    "Handicap Betting": {
+                        [`${teamA} (-1)`]: +(baseA * 1.8).toFixed(2),
+                        "Handicap Draw (-1)": 3.60,
+                        [`${teamB} (+1)`]: +(baseB * 0.65).toFixed(2)
+                    },
+                    "Half-Time / Full-Time": {
+                        "1/1": +(baseA * 1.5).toFixed(2),
+                        "X/1": +(baseA * 2.3).toFixed(2),
+                        "2/1": 25.0,
+                        "1/X": 14.0,
+                        "X/X": 4.50,
+                        "2/X": 14.0,
+                        "1/2": 28.0,
+                        "X/2": +(baseB * 2.3).toFixed(2),
+                        "2/2": +(baseB * 1.5).toFixed(2)
+                    },
+                    "Clean Sheet": {
+                        [`${teamA} Clean Sheet`]: +(baseB * 0.85).toFixed(2),
+                        [`${teamB} Clean Sheet`]: +(baseA * 0.85).toFixed(2)
+                    },
+                    "Team Over/Under Goals": {
+                        [`${teamA} Over 0.5`]: 1.25,
+                        [`${teamA} Over 1.5`]: 2.20,
+                        [`${teamB} Over 0.5`]: 1.35,
+                        [`${teamB} Over 1.5`]: 2.65
+                    },
+                    "Odd / Even Goals": {
+                        "Odd": 1.90,
+                        "Even": 1.85
+                    },
+                    "No Goal": {
+                        "0-0": 6.50,
+                        "Any Goal": 1.08
                     }
                 }
             };

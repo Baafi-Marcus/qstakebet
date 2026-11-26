@@ -301,7 +301,130 @@ export function isSelectionWinner(
         return { resolved: true, isWin: false };
     }
 
-    // 2. TOTAL POINTS / GOALS (Over/Under)
+    // 2. DOUBLE CHANCE (1X, 12, X2)
+    if (market.includes("double chance") || market === "dc") {
+        const isFinished = match.status === 'finished'
+        if (!isFinished) return { resolved: false, isWin: false }
+
+        const teamAId = participants[0]?.schoolId
+        const teamBId = participants[1]?.schoolId
+        const scoreA = (teamAId && scores[teamAId] !== undefined) ? scores[teamAId] : 0
+        const scoreB = (teamBId && scores[teamBId] !== undefined) ? scores[teamBId] : 0
+
+        const isHomeWin = scoreA > scoreB
+        const isDraw = scoreA === scoreB
+        const isAwayWin = scoreB > scoreA
+
+        const normLabel = label.toUpperCase().replace(/\s+/g, "")
+        if (normLabel === "1X") return { resolved: true, isWin: isHomeWin || isDraw }
+        if (normLabel === "12") return { resolved: true, isWin: isHomeWin || isAwayWin }
+        if (normLabel === "X2") return { resolved: true, isWin: isDraw || isAwayWin }
+    }
+
+    // 3. BOTH TEAMS TO SCORE (BTTS)
+    if (market.includes("both teams to score") || market.includes("btts")) {
+        const teamAId = participants[0]?.schoolId
+        const teamBId = participants[1]?.schoolId
+        const scoreA = (teamAId && scores[teamAId] !== undefined) ? scores[teamAId] : 0
+        const scoreB = (teamBId && scores[teamBId] !== undefined) ? scores[teamBId] : 0
+
+        const bothScored = scoreA > 0 && scoreB > 0
+        const isYes = label.toLowerCase() === "yes"
+        const isNo = label.toLowerCase() === "no"
+
+        if (bothScored && isYes) return { resolved: true, isWin: true }
+        if (bothScored && isNo) return { resolved: true, isWin: false }
+
+        if (match.status === 'finished') {
+            return { resolved: true, isWin: isYes ? bothScored : !bothScored }
+        }
+
+        return { resolved: false, isWin: false }
+    }
+
+    // 4. DRAW NO BET (DNB)
+    if (market.includes("draw no bet") || market.includes("dnb")) {
+        const isFinished = match.status === 'finished'
+        if (!isFinished) return { resolved: false, isWin: false }
+
+        const teamAId = participants[0]?.schoolId
+        const teamBId = participants[1]?.schoolId
+        const scoreA = (teamAId && scores[teamAId] !== undefined) ? scores[teamAId] : 0
+        const scoreB = (teamBId && scores[teamBId] !== undefined) ? scores[teamBId] : 0
+
+        if (scoreA === scoreB) {
+            // Draw -> Refund / Void
+            return { resolved: true, isWin: true } // Handled with odds 1.0 or void in slip
+        }
+
+        const isTeamASelected = selectionId === teamAId || label === participants[0]?.name
+        const isTeamBSelected = selectionId === teamBId || label === participants[1]?.name
+
+        if (isTeamASelected) return { resolved: true, isWin: scoreA > scoreB }
+        if (isTeamBSelected) return { resolved: true, isWin: scoreB > scoreA }
+    }
+
+    // 5. CLEAN SHEET
+    if (market.includes("clean sheet")) {
+        const isFinished = match.status === 'finished'
+        if (!isFinished) return { resolved: false, isWin: false }
+
+        const teamAId = participants[0]?.schoolId
+        const teamBId = participants[1]?.schoolId
+        const scoreA = (teamAId && scores[teamAId] !== undefined) ? scores[teamAId] : 0
+        const scoreB = (teamBId && scores[teamBId] !== undefined) ? scores[teamBId] : 0
+
+        if (label.includes(participants[0]?.name || "Home") || selectionId === teamAId) {
+            return { resolved: true, isWin: scoreB === 0 }
+        }
+        if (label.includes(participants[1]?.name || "Away") || selectionId === teamBId) {
+            return { resolved: true, isWin: scoreA === 0 }
+        }
+    }
+
+    // 6. ODD / EVEN GOALS
+    if (market.includes("odd/even") || market.includes("odd / even")) {
+        const isFinished = match.status === 'finished'
+        if (!isFinished) return { resolved: false, isWin: false }
+
+        const totalScore = Object.values(scores).reduce((a, b) => a + (b || 0), 0)
+        const isEven = totalScore % 2 === 0
+        const isOdd = !isEven
+
+        if (label.toLowerCase() === "odd") return { resolved: true, isWin: isOdd }
+        if (label.toLowerCase() === "even") return { resolved: true, isWin: isEven }
+    }
+
+    // 7. NO GOAL (0-0)
+    if (market.includes("no goal") || label === "0-0" || label === "No Goal") {
+        const totalScore = Object.values(scores).reduce((a, b) => a + (b || 0), 0)
+        if (totalScore > 0) return { resolved: true, isWin: false }
+        if (match.status === 'finished') return { resolved: true, isWin: totalScore === 0 }
+        return { resolved: false, isWin: false }
+    }
+
+    // 8. HALF-TIME / FULL-TIME (HT/FT)
+    if (market.includes("ht/ft") || market.includes("half-time / full-time")) {
+        const isFinished = match.status === 'finished'
+        if (!isFinished) return { resolved: false, isWin: false }
+
+        const footballDetails = (metadata.footballDetails as Record<string, { ht: number, ft: number }>) || {}
+        const teamAId = participants[0]?.schoolId
+        const teamBId = participants[1]?.schoolId
+
+        const htA = (teamAId && footballDetails[teamAId]?.ht !== undefined) ? footballDetails[teamAId].ht : 0
+        const htB = (teamBId && footballDetails[teamBId]?.ht !== undefined) ? footballDetails[teamBId].ht : 0
+        const ftA = (teamAId && scores[teamAId] !== undefined) ? scores[teamAId] : 0
+        const ftB = (teamBId && scores[teamBId] !== undefined) ? scores[teamBId] : 0
+
+        const htResult = htA > htB ? "1" : htA === htB ? "X" : "2"
+        const ftResult = ftA > ftB ? "1" : ftA === ftB ? "X" : "2"
+        const actualCombo = `${htResult}/${ftResult}`
+
+        return { resolved: true, isWin: label.trim() === actualCombo }
+    }
+
+    // 9. TOTAL POINTS / GOALS (Over/Under)
     if (market.includes("total") || market.includes("over/under")) {
         const totalScore = isVirtualOutcome
             ? (vOutcome.totalScores as number[]).reduce((a, b) => a + b, 0)
