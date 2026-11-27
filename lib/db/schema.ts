@@ -420,7 +420,7 @@ export const grandFinalPredictions = pgTable("grand_final_predictions", {
 export const awardClaims = pgTable("award_claims", {
     id: text("id").primaryKey(), // awc-xxxxx
     userId: text("user_id").notNull().references(() => users.id),
-    category: text("category").notNull(), // "grand_final" | "overall"
+    category: text("category").notNull(), // "weekly" | "all_time"
     rank: integer("rank").notNull(),
     contact: text("contact").notNull(), // Number provided by the winner
     status: text("status").default("pending").notNull(), // "pending", "processed"

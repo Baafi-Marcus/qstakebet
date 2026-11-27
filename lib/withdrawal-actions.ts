@@ -10,10 +10,53 @@ import { detectPaymentMethod, formatPhoneNumber } from "@/lib/phone-utils"
 const MIN_WITHDRAWAL = 1; // 1 GHS
 const MAX_WITHDRAWAL = 1000; // 1000 GHS
 
+type WithdrawalOutcome = "processing" | "manual_review" | "failed";
+
+/**
+ * Paystack error codes that mean the business account itself cannot make
+ * payouts. These are the only cases that should wait for manual processing.
+ */
+const MANUAL_REVIEW_CODES = new Set([
+    "starter_business",
+    "starter_account",
+    "transfer_not_allowed",
+    "payout_not_allowed",
+    "account_not_activated",
+    "business_not_verified",
+    "third_party_payout_not_allowed",
+]);
+
+/**
+ * True only when Paystack says the account is not allowed to send payouts at
+ * all. Everything else (insufficient balance, invalid recipient, network error,
+ * declined transfer) is a real failure that must be refunded.
+ */
+function needsManualReview(result: { message?: string | null; code?: string | null; type?: string | null }) {
+    const code = (result.code || result.type || "").toLowerCase();
+    if (code && MANUAL_REVIEW_CODES.has(code)) return true;
+
+    const message = (result.message || "").toLowerCase();
+    if (!message) return false;
+
+    return [
+        /starter (business|account)/,
+        /third[- ]party (payout|transfer)/,
+        /(payouts?|transfers?) (is |are )?not (enabled|activated|allowed)/,
+        /not (enabled|activated|allowed) to (make|initiate|send) (payouts?|transfers?)/,
+        /(enable|activate) (your )?(payouts?|transfers?)/,
+        /business (verification|approval) (is )?required/,
+        /complete your business (verification|profile)/,
+    ].some((pattern) => pattern.test(message));
+}
+
+type WithdrawalResult =
+    | { success: false; error: string }
+    | { success: true; outcome: WithdrawalOutcome; message: string; withdrawalId: string };
+
 /**
  * Initiates a withdrawal request with Paystack automated transfer
  */
-export async function requestWithdrawal(amount: number) {
+export async function requestWithdrawal(amount: number): Promise<WithdrawalResult> {
     const session = await auth();
     if (!session?.user?.id) {
         return { success: false, error: "Unauthorized" };
@@ -114,14 +157,25 @@ export async function requestWithdrawal(amount: number) {
             paymentStatus: "pending"
         });
 
-        // Process with Paystack in background
-        processPaystackWithdrawal(withdrawalId, user.name || "User", formattedPhone, paymentMethod, amount).catch(err => {
-            console.error("Paystack withdrawal processing error:", err);
-        });
+        // Send the payout through Paystack now and report what happened
+        const payoutStatus = await processPaystackWithdrawal(
+            withdrawalId,
+            user.name || "User",
+            formattedPhone,
+            paymentMethod,
+            amount
+        );
+
+        const message = payoutStatus === "processing"
+            ? "Paystack accepted the payout. Your MoMo account will be credited shortly."
+            : payoutStatus === "manual_review"
+                ? "Paystack did not pay this automatically, so it is queued for our team to complete. Your funds stay locked until the payout is done."
+                : "Paystack could not send this payout, so the full amount has been returned to your wallet balance.";
 
         return {
             success: true,
-            message: "Withdrawal request submitted. Processing...",
+            outcome: payoutStatus,
+            message,
             withdrawalId
         };
 
@@ -140,14 +194,14 @@ async function processPaystackWithdrawal(
     phone: string,
     provider: string,
     amount: number
-) {
+): Promise<"processing" | "manual_review" | "failed"> {
     try {
         // Step 1: Create transfer recipient
         const recipientResult = await paystackClient.createRecipient(userName, phone, provider);
 
         if (!recipientResult.success || !recipientResult.recipientCode) {
             await handleWithdrawalFailure(withdrawalId, recipientResult.error || "Failed to create recipient");
-            return;
+            return "failed";
         }
 
         // Step 2: Initiate transfer
@@ -159,25 +213,20 @@ async function processPaystackWithdrawal(
         );
 
         if (!transferResult.status) {
-            // Check if failure is due to Starter account limitation
-            const isStarterError =
-                transferResult.message?.toLowerCase().includes("starter") ||
-                transferResult.message?.toLowerCase().includes("business payout") ||
-                transferResult.message?.toLowerCase().includes("transfer")
-
-            if (isStarterError) {
-                // Keep as pending but add note for manual processing
+            // Only an account-level payout restriction is worth queueing for
+            // manual review; every other error refunds the user.
+            if (needsManualReview(transferResult)) {
                 await db.update(withdrawalRequests)
                     .set({
                         adminNotes: `Manual processing required: ${transferResult.message}`,
                         updatedAt: new Date()
                     })
                     .where(eq(withdrawalRequests.id, withdrawalId));
-                return;
+                return "manual_review";
             }
 
-            await handleWithdrawalFailure(withdrawalId, transferResult.message);
-            return;
+            await handleWithdrawalFailure(withdrawalId, transferResult.message || "Paystack declined the payout");
+            return "failed";
         }
 
         // Step 3: Update status to processing
@@ -189,10 +238,12 @@ async function processPaystackWithdrawal(
             .where(eq(withdrawalRequests.id, withdrawalId));
 
         // Note: Webhook will handle final completion
+        return "processing";
 
     } catch (error) {
         console.error("Paystack processing error:", error);
         await handleWithdrawalFailure(withdrawalId, "Processing error");
+        return "failed";
     }
 }
 

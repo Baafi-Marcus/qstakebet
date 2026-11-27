@@ -1,11 +1,27 @@
 "use server"
 
+import { headers } from "next/headers"
 import { db } from "@/lib/db"
 import { transactions, wallets } from "@/lib/db/schema"
 import { eq, sql } from "drizzle-orm"
-import { initiateMomoDeposit } from "./payment/moolre"
 import { FINANCE_LIMITS } from "./constants"
 import { auth } from "@/lib/auth"
+import { confirmPaystackDeposit, type ConfirmDepositResult } from "./payment/confirm-deposit"
+
+/**
+ * Origin used for Paystack callbacks. The live request host wins so production
+ * never redirects users back to the local AUTH_URL.
+ */
+async function resolveAppOrigin() {
+    const requestHeaders = await headers()
+    const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host")
+    const protocol = requestHeaders.get("x-forwarded-proto")
+        ?? (host?.startsWith("localhost") || host?.startsWith("127.") ? "http" : "https")
+
+    if (host) return `${protocol}://${host}`
+
+    return process.env.NEXT_PUBLIC_APP_URL || process.env.AUTH_URL || ""
+}
 
 export async function createDeposit(data: {
     amount: number
@@ -15,11 +31,16 @@ export async function createDeposit(data: {
         return { success: false, error: "Unauthorized" }
     }
 
-    if (data.amount < FINANCE_LIMITS.DEPOSIT.MIN) {
+    const amount = Number(data.amount)
+    if (!Number.isFinite(amount) || amount <= 0) {
+        return { success: false, error: "Enter a valid amount" }
+    }
+
+    if (amount < FINANCE_LIMITS.DEPOSIT.MIN) {
         return { success: false, error: `Minimum deposit is GHS ${FINANCE_LIMITS.DEPOSIT.MIN}` }
     }
 
-    if (data.amount > FINANCE_LIMITS.DEPOSIT.MAX) {
+    if (amount > FINANCE_LIMITS.DEPOSIT.MAX) {
         return { success: false, error: `Maximum deposit is GHS ${FINANCE_LIMITS.DEPOSIT.MAX}` }
     }
 
@@ -34,15 +55,16 @@ export async function createDeposit(data: {
         }
 
         // 2. Generate a unique reference
-        const reference = `dep-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`
+        const reference = `dep-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
 
         // 3. Create a pending transaction in our database
+        const txnId = `txn-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
         await db.insert(transactions).values({
-            id: `txn-${Math.random().toString(36).substr(2, 9)}`,
+            id: txnId,
             userId,
             walletId: wallet[0].id,
             type: "deposit",
-            amount: data.amount,
+            amount,
             balanceBefore: wallet[0].balance,
             balanceAfter: wallet[0].balance, // Balance stays same until confirmed
             paymentReference: reference,
@@ -53,14 +75,20 @@ export async function createDeposit(data: {
         })
 
         // 4. Initiate payment with Paystack
+        const origin = await resolveAppOrigin()
         const { initiatePaystackTransaction } = await import("./payment/paystack")
         const result = await initiatePaystackTransaction({
-            amount: data.amount,
-            email: email,
-            reference
+            amount,
+            email,
+            reference,
+            callback_url: `${origin}/account/deposit/callback`,
         })
 
         if (!result.success) {
+            await db.update(transactions)
+                .set({ paymentStatus: "failed", updatedAt: new Date() })
+                .where(eq(transactions.id, txnId))
+
             return { success: false as const, error: result.error || "Failed to initiate payment" }
         }
 
@@ -83,118 +111,13 @@ export async function getRecentTransactions(userId: string, limit = 5) {
         .limit(limit)
 }
 
-export async function initiateWithdrawal(data: {
-    amount: number
-    phoneNumber: string
-    network: 'mtn' | 'telecel' | 'at'
-}) {
-    const session = await auth()
-    if (!session?.user?.id) {
-        return { success: false, error: "Unauthorized" }
+/**
+ * Confirms a Paystack deposit after the hosted checkout redirects back.
+ */
+export async function confirmDeposit(reference: string): Promise<ConfirmDepositResult> {
+    if (!reference) {
+        return { success: false, error: "Missing transaction reference" }
     }
 
-    const userId = session.user.id
-
-    try {
-        return await db.transaction(async (tx) => {
-            // 1. Get wallet and check balance
-            const userWallets = await tx.select().from(wallets).where(eq(wallets.userId, userId)).limit(1)
-            if (!userWallets.length) {
-                throw new Error("Wallet not found")
-            }
-
-            const wallet = userWallets[0]
-            if (wallet.balance < data.amount) {
-                throw new Error("Insufficient balance for withdrawal")
-            }
-
-            // 2. Deduct from wallet immediately (mark as pending withdrawal)
-            await tx.update(wallets)
-                .set({
-                    balance: sql`${wallets.balance} - ${data.amount}`,
-                    updatedAt: new Date()
-                })
-                .where(eq(wallets.id, wallet.id))
-
-            // 3. Create a pending transaction record
-            const reference = `wd-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`
-            await tx.insert(transactions).values({
-                id: `txn-${Math.random().toString(36).substr(2, 9)}`,
-                userId,
-                walletId: wallet.id,
-                type: "withdrawal",
-                amount: data.amount,
-                balanceBefore: wallet.balance,
-                balanceAfter: wallet.balance - data.amount,
-                paymentReference: reference,
-                paymentStatus: "pending",
-                paymentMethod: `${data.network}_momo`,
-                paymentProvider: "moolre",
-                description: `Withdrawal via ${data.network.toUpperCase()}`
-            })
-
-            // TODO: In a real production environment, we would call 
-            // the Moolre Payout API here or via a background job.
-            // For now, we'll simulate the successful request to Moolre
-
-            return { success: true, reference }
-        })
-    } catch (error: unknown) {
-        console.error("Withdrawal error:", error)
-        const errorMessage = error instanceof Error ? error.message : "Failed to process withdrawal"
-        return { success: false, error: errorMessage }
-    }
-}
-
-export async function confirmDeposit(reference: string) {
-    try {
-        const { verifyPaystackTransaction } = await import("./payment/paystack")
-        const verification = await verifyPaystackTransaction(reference)
-
-        if (!verification.success || verification.amount === undefined) {
-            return { success: false, error: verification.error || "Invalid verification data", amount: undefined }
-        }
-
-        return await db.transaction(async (tx) => {
-            // 1. Find the transaction
-            const existingTxn = await tx.select()
-                .from(transactions)
-                .where(eq(transactions.paymentReference, reference))
-                .limit(1)
-
-            if (!existingTxn.length) {
-                return { success: false, error: "Transaction not found" }
-            }
-
-            const txn = existingTxn[0]
-
-            // 2. If already completed, just return success
-            if (txn.paymentStatus === "completed") {
-                return { success: true, alreadyCompleted: true, amount: txn.amount }
-            }
-
-            // 3. Update the transaction status
-            const balanceAfter = txn.balanceBefore + verification.amount
-            await tx.update(transactions)
-                .set({
-                    paymentStatus: "completed",
-                    balanceAfter: balanceAfter,
-                    updatedAt: new Date()
-                })
-                .where(eq(transactions.id, txn.id))
-
-            // 4. Update the wallet balance
-            await tx.update(wallets)
-                .set({
-                    balance: balanceAfter,
-                    updatedAt: new Date()
-                })
-                .where(eq(wallets.id, txn.walletId))
-
-            return { success: true, amount: verification.amount }
-        })
-    } catch (error) {
-        console.error("Deposit confirmation error:", error)
-        return { success: false, error: "Failed to confirm deposit", amount: undefined }
-    }
+    return confirmPaystackDeposit(reference)
 }

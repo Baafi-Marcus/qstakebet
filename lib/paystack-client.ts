@@ -18,6 +18,8 @@ interface TransferRecipient {
 interface TransferResponse {
     status: boolean;
     message: string;
+    code?: string;
+    type?: string;
     data?: {
         transfer_code: string;
         reference: string;

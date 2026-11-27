@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { useSession } from "next-auth/react"
-import { Wallet, Smartphone, ChevronRight, AlertCircle, CheckCircle2, ArrowLeft, Loader2 } from "lucide-react"
+import { Wallet, Smartphone, ChevronRight, AlertCircle, CheckCircle2, XCircle, Clock, ArrowLeft, Loader2 } from "lucide-react"
 import Link from "next/link"
 import { requestWithdrawal } from "@/lib/withdrawal-actions"
 import { detectPaymentMethod, getProviderName } from "@/lib/phone-utils"
@@ -11,12 +11,35 @@ import { getUserProfileSummary } from "@/lib/user-actions"
 const MIN_WITHDRAWAL = 1;
 const MAX_WITHDRAWAL = 1000;
 
+type PayoutOutcome = "processing" | "manual_review" | "failed";
+
+const RESULT_META = {
+    processing: {
+        title: "Withdrawal Sent",
+        wrap: "border-emerald-500/20 bg-emerald-500/10",
+        iconWrap: "bg-emerald-500/15",
+        action: "text-emerald-600 hover:text-emerald-500 dark:text-emerald-400",
+    },
+    manual_review: {
+        title: "Payout Queued for Review",
+        wrap: "border-amber-500/20 bg-amber-500/10",
+        iconWrap: "bg-amber-500/15",
+        action: "text-amber-600 hover:text-amber-500 dark:text-amber-400",
+    },
+    failed: {
+        title: "Payout Failed — Funds Returned",
+        wrap: "border-red-500/20 bg-red-500/10",
+        iconWrap: "bg-red-500/15",
+        action: "text-red-500 hover:text-red-400",
+    },
+} as const
+
 export default function WithdrawPage() {
     const { data: session } = useSession()
     const [amount, setAmount] = useState("")
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState("")
-    const [success, setSuccess] = useState(false)
+    const [result, setResult] = useState<{ outcome: PayoutOutcome; message: string } | null>(null)
     const [showOTP, setShowOTP] = useState(false)
     const [otp, setOtp] = useState("")
     const [verifying, setVerifying] = useState(false)
@@ -92,7 +115,7 @@ export default function WithdrawPage() {
             if (res.success) {
                 setIsVerified(true)
                 setShowOTP(false)
-                setSuccess(false) // Reset success state if any
+                setResult(null) // Reset any previous payout result
             } else {
                 setError(res.error || "Invalid OTP")
             }
@@ -130,13 +153,13 @@ export default function WithdrawPage() {
         }
 
         try {
-            const result = await requestWithdrawal(amountNum)
+            const res = await requestWithdrawal(amountNum)
 
-            if (result.success) {
-                setSuccess(true)
+            if (res.success) {
+                setResult({ outcome: res.outcome, message: res.message })
                 setAmount("")
             } else {
-                setError(result.error || "Failed to submit request")
+                setError(res.error || "Failed to submit request")
             }
         } catch {
             setError("A network error occurred")
@@ -159,7 +182,7 @@ export default function WithdrawPage() {
                 <div className="min-w-0">
                     <p className="text-[10px] font-black uppercase tracking-[0.2em] brand-text">Wallet</p>
                     <h1 className="font-russo text-2xl uppercase leading-tight tracking-tight text-foreground md:text-3xl">Withdraw Funds</h1>
-                    <p className="text-xs text-muted-foreground md:text-sm">Instant payout to your Mobile Money</p>
+                    <p className="text-xs text-muted-foreground md:text-sm">Mobile Money payout via Paystack</p>
                 </div>
             </div>
 
@@ -170,20 +193,28 @@ export default function WithdrawPage() {
                 </div>
             )}
 
-            {success ? (
-                <div className="space-y-4 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-8 text-center">
-                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15">
-                        <CheckCircle2 className="h-7 w-7 text-emerald-500" />
+            {result ? (
+                <div className={`space-y-4 rounded-2xl border p-8 text-center ${RESULT_META[result.outcome].wrap}`}>
+                    <div className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full ${RESULT_META[result.outcome].iconWrap}`}>
+                        {result.outcome === "processing" ? (
+                            <CheckCircle2 className="h-7 w-7 text-emerald-500" />
+                        ) : result.outcome === "manual_review" ? (
+                            <Clock className="h-7 w-7 text-amber-500" />
+                        ) : (
+                            <XCircle className="h-7 w-7 text-red-500" />
+                        )}
                     </div>
                     <div className="space-y-1">
-                        <h2 className="font-russo text-xl uppercase tracking-tight text-foreground">Withdrawal Processing</h2>
-                        <p className="text-sm text-muted-foreground">Money will be sent to your MoMo account shortly.</p>
+                        <h2 className="font-russo text-xl uppercase tracking-tight text-foreground">
+                            {RESULT_META[result.outcome].title}
+                        </h2>
+                        <p className="text-sm text-muted-foreground">{result.message}</p>
                     </div>
                     <button
-                        onClick={() => setSuccess(false)}
-                        className="text-[10px] font-black uppercase tracking-widest text-emerald-600 transition-colors hover:text-emerald-500 dark:text-emerald-400"
+                        onClick={() => { setResult(null); setError("") }}
+                        className={`text-[10px] font-black uppercase tracking-widest transition-colors ${RESULT_META[result.outcome].action}`}
                     >
-                        Make Another Request
+                        {result.outcome === "failed" ? "Try Again" : "Make Another Request"}
                     </button>
                 </div>
             ) : showOTP ? (
@@ -292,7 +323,7 @@ export default function WithdrawPage() {
 
                     <p className="flex items-start gap-1.5 px-1 text-[10px] font-bold uppercase leading-relaxed tracking-widest text-muted-foreground">
                         <AlertCircle className="mt-0.5 h-3 w-3 shrink-0 text-amber-500" />
-                        Withdrawals are processed automatically via Paystack. Min: {MIN_WITHDRAWAL} GHS, Max: {MAX_WITHDRAWAL} GHS
+                        Payouts are sent to your verified MoMo number through Paystack. Min: {MIN_WITHDRAWAL} GHS, Max: {MAX_WITHDRAWAL} GHS
                     </p>
 
                     <button

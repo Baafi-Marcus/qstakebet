@@ -1,18 +1,18 @@
 import { Metadata } from "next"
 import { auth } from "@/lib/auth"
-import { getAwardWinners } from "@/lib/fantasy-actions"
+import { getRewardWinners } from "@/lib/rewards-actions"
 import AwardsClient from "./AwardsClient"
 
 export const metadata: Metadata = {
     title: "Rewards | QSTAKEbet",
-    description: "Claim your Grand Final and Overall leaderboard rewards.",
+    description: "The biggest QSTAKEbet winners this week and all time, with prizes from Khakhatry Data Hub.",
 }
 
 export const dynamic = 'force-dynamic'
 
 export default async function AwardsPage() {
     const session = await auth()
-    const winners = await getAwardWinners()
+    const winners = await getRewardWinners()
 
     return (
         <div className="min-h-screen bg-background text-foreground">

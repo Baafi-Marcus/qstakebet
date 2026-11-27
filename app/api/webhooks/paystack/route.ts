@@ -3,6 +3,7 @@ import crypto from "crypto";
 import { db } from "@/lib/db";
 import { withdrawalRequests, wallets, transactions } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
+import { confirmPaystackDeposit } from "@/lib/payment/confirm-deposit";
 
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY || "";
 
@@ -36,8 +37,10 @@ export async function POST(request: NextRequest) {
 
         const event = JSON.parse(payload);
 
-        // Handle transfer events
-        if (event.event === "transfer.success") {
+        // Deposit checkout completed on Paystack
+        if (event.event === "charge.success") {
+            await handleChargeSuccess(event.data);
+        } else if (event.event === "transfer.success") {
             await handleTransferSuccess(event.data);
         } else if (event.event === "transfer.failed") {
             await handleTransferFailed(event.data);
@@ -50,6 +53,28 @@ export async function POST(request: NextRequest) {
         console.error("Webhook error:", error);
         return NextResponse.json({ error: "Webhook processing failed" }, { status: 500 });
     }
+}
+
+/**
+ * Credits a wallet when Paystack confirms a deposit charge.
+ * Runs even when the user never returns to the callback page.
+ */
+async function handleChargeSuccess(data: any) {
+    const reference = data?.reference;
+
+    if (!reference) {
+        console.error("Paystack charge.success without a reference");
+        return;
+    }
+
+    const result = await confirmPaystackDeposit(reference);
+
+    if (!result.success) {
+        console.error("Deposit credit failed:", reference, result.error);
+        return;
+    }
+
+    console.log("Deposit credited:", reference, result.amount);
 }
 
 /**

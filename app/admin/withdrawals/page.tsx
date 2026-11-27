@@ -43,12 +43,12 @@ export default async function AdminWithdrawalsPage() {
                 <div>
                     <h1 className="text-3xl font-black text-white uppercase tracking-tighter">Withdrawal Management</h1>
                     <p className="text-slate-500 font-bold uppercase text-[10px] tracking-[0.2em] mt-1">
-                        Manual Processing (Paystack Starter Account)
+Paystack MoMo payouts · manual fallback
                     </p>
                 </div>
                 <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl px-4 py-2 flex items-center gap-2">
                     <div className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
-                    <span className="text-[10px] font-black text-amber-500 uppercase tracking-widest">Manual Mode Active</span>
+<span className="text-[10px] font-black text-amber-500 uppercase tracking-widest">Manual Fallback</span>
                 </div>
             </div>
 
