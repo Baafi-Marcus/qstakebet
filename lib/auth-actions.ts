@@ -11,16 +11,16 @@ import { RegisterUserSchema, RegisterAdminSchema } from "@/lib/validators"
 const WELCOME_SMS = "Welcome to QSTAKEfantasy! Your NSMQ Fantasy account is ready. Draft your school squad and climb the leaderboard!"
 
 export async function registerUser(data: {
-    email: string
+    email?: string
     password: string
-    name: string
+    name?: string
     username?: string
     phone: string
     referredBy?: string
     almaMater?: string
 }) {
-    // Rate limit: 3 registrations per hour per IP
-    const limiter = await rateLimit("register-user", 3, 3600000);
+    // Rate limit: 10 registrations per hour per IP
+    const limiter = await rateLimit("register-user", 10, 3600000);
     if (!limiter.success) {
         return { success: false, error: limiter.error };
     }
@@ -34,13 +34,21 @@ export async function registerUser(data: {
     const validatedData = validation.data;
 
     try {
+        // Normalize phone number
+        const cleanPhone = data.phone.replace(/\s+/g, "");
+
+        // Generate synthetic or provided email (users table requires non-null unique email)
+        const email = (data.email && data.email.trim().length > 0)
+            ? data.email.trim().toLowerCase()
+            : `${cleanPhone.replace(/[^0-9]/g, "")}@user.qstakebet.local`;
+
         // Check if user already exists (email or phone)
         const existingUser = await db.select().from(users)
-            .where(or(eq(users.email, data.email), eq(users.phone, data.phone)))
+            .where(or(eq(users.email, email), eq(users.phone, cleanPhone)))
             .limit(1)
 
         if (existingUser.length > 0) {
-            return { success: false, error: "Email or Phone already registered" }
+            return { success: false, error: "Phone number already registered. Please sign in." }
         }
 
         // Check username availability (case-insensitive)
@@ -58,21 +66,23 @@ export async function registerUser(data: {
 
         // Generate unique user ID and referral code
         const userId = `usr-${Math.random().toString(36).substr(2, 9)}`
-        const referralCode = `${data.name.substring(0, 3).toUpperCase()}${Math.random().toString(36).substr(2, 6).toUpperCase()}`
+        const displayName = data.name?.trim() || `User_${cleanPhone.slice(-4)}`;
+        const referralPrefix = (data.name?.trim() ? data.name.trim().substring(0, 3) : "QST").toUpperCase();
+        const referralCode = `${referralPrefix}${Math.random().toString(36).substr(2, 6).toUpperCase()}`
 
         // Create user
         const newUser = await db.insert(users).values({
             id: userId,
-            email: data.email,
+            email,
             passwordHash,
-            name: data.name,
+            name: displayName,
             username: data.username || null,
-            phone: data.phone,
+            phone: cleanPhone,
             phoneVerified: new Date(),
             referralCode,
             referredBy: data.referredBy || null,
             almaMater: data.almaMater || null,
-            role: data.phone === process.env.ADMIN_PHONE ? "admin" : "user",
+            role: cleanPhone === process.env.ADMIN_PHONE ? "admin" : "user",
             status: "active"
         }).returning()
 

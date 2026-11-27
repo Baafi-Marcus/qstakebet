@@ -407,19 +407,20 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
                     <div className="space-y-2 lg:contents">
 
                         {/* 1X2 Market */}
-                        {renderMarketSection(match.sportType === 'football' ? "Full Time Result" : "Match Winner", <Target className="h-3.5 w-3.5" />, (
+                        {renderMarketSection(match.sportType === 'football' ? "Full Time Result (1X2)" : "Match Winner (1X2)", <Target className="h-3.5 w-3.5" />, (
                             <div className="flex divide-x divide-white/5 h-20 overflow-x-auto custom-scrollbar">
-                                {participants.map((p, idx) => (
-                                    <div key={p.schoolId} className="h-full min-w-[80px] flex-1">
+                                {/* 1: Home Team */}
+                                {participants[0] && (
+                                    <div key={participants[0].schoolId} className="h-full min-w-[80px] flex-1">
                                         <OddsButton
-                                            label={(idx + 1).toString()}
-                                            odds={p.odd || match.odds[p.schoolId] || null}
+                                            label="1"
+                                            odds={participants[0].odd || match.odds[participants[0].schoolId] || null}
                                             matchId={match.id}
                                             matchLabel={matchLabel}
                                             marketName="Match Winner"
                                             showLabel={true}
                                             onClick={onOddsClick}
-                                            isSelected={checkSelected(`${match.id}-Match Winner-${idx + 1}`)}
+                                            isSelected={checkSelected(`${match.id}-Match Winner-1`)}
                                             isCorrelated={checkIsCorrelated?.(match.id, "Match Winner")}
                                             isLocked={isLocked}
                                             tournamentName={match.tournamentName || undefined}
@@ -427,8 +428,9 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
                                             className="h-full w-full rounded-none bg-transparent hover:bg-white/[0.03] border-0 pt-2"
                                         />
                                     </div>
-                                ))}
-                                {(match.sportType === "football" || match.sportType === "handball") && (
+                                )}
+                                {/* X: Draw (if 2 participants and sport allows draw) */}
+                                {(match.sportType === "football" || match.sportType === "handball" || drawOdds !== null) && participants.length === 2 && (
                                     <div className="h-full min-w-[80px] flex-1">
                                         <OddsButton
                                             label="X"
@@ -447,6 +449,46 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
                                         />
                                     </div>
                                 )}
+                                {/* 2: Away Team */}
+                                {participants[1] && (
+                                    <div key={participants[1].schoolId} className="h-full min-w-[80px] flex-1">
+                                        <OddsButton
+                                            label="2"
+                                            odds={participants[1].odd || match.odds[participants[1].schoolId] || null}
+                                            matchId={match.id}
+                                            matchLabel={matchLabel}
+                                            marketName="Match Winner"
+                                            showLabel={true}
+                                            onClick={onOddsClick}
+                                            isSelected={checkSelected(`${match.id}-Match Winner-2`)}
+                                            isCorrelated={checkIsCorrelated?.(match.id, "Match Winner")}
+                                            isLocked={isLocked}
+                                            tournamentName={match.tournamentName || undefined}
+                                            stage={match.stage}
+                                            className="h-full w-full rounded-none bg-transparent hover:bg-white/[0.03] border-0 pt-2"
+                                        />
+                                    </div>
+                                )}
+                                {/* Fallback for matches with > 2 participants (e.g. 3-way contest) */}
+                                {participants.length > 2 && participants.slice(2).map((p, idx) => (
+                                    <div key={p.schoolId} className="h-full min-w-[80px] flex-1">
+                                        <OddsButton
+                                            label={(idx + 3).toString()}
+                                            odds={p.odd || match.odds[p.schoolId] || null}
+                                            matchId={match.id}
+                                            matchLabel={matchLabel}
+                                            marketName="Match Winner"
+                                            showLabel={true}
+                                            onClick={onOddsClick}
+                                            isSelected={checkSelected(`${match.id}-Match Winner-${idx + 3}`)}
+                                            isCorrelated={checkIsCorrelated?.(match.id, "Match Winner")}
+                                            isLocked={isLocked}
+                                            tournamentName={match.tournamentName || undefined}
+                                            stage={match.stage}
+                                            className="h-full w-full rounded-none bg-transparent hover:bg-white/[0.03] border-0 pt-2"
+                                        />
+                                    </div>
+                                ))}
                             </div>
                         ), "Match Winner")}
 

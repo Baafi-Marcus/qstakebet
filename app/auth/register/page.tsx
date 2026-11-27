@@ -14,14 +14,13 @@ function RegisterForm() {
     const refCode = searchParams.get("ref")
 
     const [formData, setFormData] = useState({
-        email: "",
+        phone: "",
         password: "",
         confirmPassword: "",
         name: "",
         username: "",
-        phone: "",
-        almaMater: "",
-        referredBy: refCode || ""
+        referredBy: refCode || "",
+        showMore: false
     })
     const [error, setError] = useState("")
     const [agreedToTerms, setAgreedToTerms] = useState(false)
@@ -38,13 +37,13 @@ function RegisterForm() {
             return
         }
 
-        if (formData.password !== formData.confirmPassword) {
-            setError("Passwords do not match")
+        if (!formData.phone) {
+            setError("Phone number is required")
             return
         }
 
-        if (!formData.phone) {
-            setError("Phone number is required")
+        if (formData.password !== formData.confirmPassword) {
+            setError("Passwords do not match")
             return
         }
 
@@ -57,12 +56,10 @@ function RegisterForm() {
 
         try {
             const result = await registerUser({
-                email: formData.email,
                 password: formData.password,
-                name: formData.name,
+                name: formData.name || undefined,
                 username: formData.username || undefined,
                 phone: formData.phone,
-                almaMater: formData.almaMater || undefined,
                 referredBy: formData.referredBy || undefined
             })
 
@@ -73,6 +70,9 @@ function RegisterForm() {
                     id: user?.id as string,
                     referralCode: user?.referralCode as string
                 })
+            } else {
+                setError(result.error || "Failed to create account")
+                setLoading(false)
             }
         } catch {
             setError("An error occurred. Please try again.")
@@ -81,13 +81,13 @@ function RegisterForm() {
     }
 
     return (
-        <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <div className="relative z-10 min-h-screen bg-background flex items-center justify-center p-4">
             {/* Background Effects */}
-            <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl" />
+            <div className="absolute inset-0 overflow-hidden pointer-events-none -z-10">
+                <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
             </div>
 
-            <div className="relative w-full max-w-md">
+            <div className="relative z-20 w-full max-w-md">
                 {/* Logo/Brand */}
                 <div className="text-center mb-8">
                     <div className="flex items-center justify-center gap-3 mb-2">
@@ -96,7 +96,7 @@ function RegisterForm() {
                             QSTAKE<span className="brand-text">bet</span>
                         </h1>
                     </div>
-                    <p className="text-muted-foreground">Create your account and start betting on campus sports</p>
+                    <p className="text-muted-foreground">Fast, simple registration. No OTP required.</p>
                 </div>
 
                 {/* Register Card */}
@@ -125,91 +125,20 @@ function RegisterForm() {
                     )}
 
                     <form onSubmit={handleSubmit} className="space-y-4">
-                        {/* Name Field */}
+                        {/* Phone Field - Primary Identifier (Betpawa / Pure Betting Style) */}
                         <div>
                             <label className="block text-sm font-medium text-foreground/80 mb-2">
-                                Full Name
-                            </label>
-                            <div className="relative">
-                                <User className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                                <input
-                                    type="text"
-                                    required
-                                    value={formData.name}
-                                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                    className="w-full bg-background/40 border border-input rounded-xl pl-12 pr-4 py-3 text-foreground focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-standard verified-inputs"
-                                />
-                            </div>
-                        </div>
-
-                        {/* Username Field */}
-                        <div>
-                            <label className="block text-sm font-medium text-foreground/80 mb-2">
-                                Username <span className="text-muted-foreground text-xs ml-1">(shown on leaderboards & chat)</span>
-                            </label>
-                            <div className="relative">
-                                <AtSymbol className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                                <input
-                                    type="text"
-                                    placeholder="e.g. nsmq_king"
-                                    minLength={3}
-                                    maxLength={20}
-                                    pattern="[A-Za-z0-9_]+"
-                                    title="3-20 characters: letters, numbers and underscores only"
-                                    value={formData.username}
-                                    onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                                    className="w-full bg-background/40 border border-input rounded-xl pl-12 pr-4 py-3 text-foreground focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-standard verified-inputs"
-                                />
-                            </div>
-                        </div>
-
-                        {/* Email Field */}
-                        <div>
-                            <label className="block text-sm font-medium text-foreground/80 mb-2">
-                                Email Address
-                            </label>
-                            <div className="relative">
-                                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                                <input
-                                    type="email"
-                                    required
-                                    value={formData.email}
-                                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                                    className="w-full bg-background/40 border border-input rounded-xl pl-12 pr-4 py-3 text-foreground focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-standard verified-inputs"
-                                />
-                            </div>
-                        </div>
-
-                        {/* Alma Mater Field */}
-                        <div>
-                            <label className="block text-sm font-medium text-foreground/80 mb-2">
-                                Alma Mater (School) <span className="text-muted-foreground text-xs ml-1">(Optional)</span>
-                            </label>
-                            <div className="relative">
-                                <GraduationCap className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                                <input
-                                    type="text"
-                                    placeholder="e.g. Prempeh College"
-                                    value={formData.almaMater}
-                                    onChange={(e) => setFormData({ ...formData, almaMater: e.target.value })}
-                                    className="w-full bg-background/40 border border-input rounded-xl pl-12 pr-4 py-3 text-foreground focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-standard verified-inputs"
-                                />
-                            </div>
-                        </div>
-
-                        {/* Phone Field */}
-                        <div>
-                            <label className="block text-sm font-medium text-foreground/80 mb-2">
-                                Phone Number
+                                Mobile Number
                             </label>
                             <div className="relative">
                                 <Phone className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                                 <input
                                     type="tel"
                                     required
+                                    placeholder="e.g. 0244123456"
                                     value={formData.phone}
                                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                                    className="w-full bg-background/40 border border-input rounded-xl pl-12 pr-4 py-3 text-foreground focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-standard verified-inputs"
+                                    className="w-full bg-background/40 border border-input rounded-xl pl-12 pr-4 py-3 text-foreground focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-standard font-mono text-base"
                                 />
                             </div>
                         </div>
@@ -224,9 +153,11 @@ function RegisterForm() {
                                 <input
                                     type="password"
                                     required
+                                    placeholder="At least 6 characters"
+                                    minLength={6}
                                     value={formData.password}
                                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                                    className="w-full bg-background/40 border border-input rounded-xl pl-12 pr-4 py-3 text-foreground focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-standard verified-inputs"
+                                    className="w-full bg-background/40 border border-input rounded-xl pl-12 pr-4 py-3 text-foreground focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-standard text-base"
                                 />
                             </div>
                         </div>
@@ -241,28 +172,81 @@ function RegisterForm() {
                                 <input
                                     type="password"
                                     required
+                                    placeholder="Re-enter password"
+                                    minLength={6}
                                     value={formData.confirmPassword}
                                     onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                                    className="w-full bg-background/40 border border-input rounded-xl pl-12 pr-4 py-3 text-foreground focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-standard verified-inputs"
+                                    className="w-full bg-background/40 border border-input rounded-xl pl-12 pr-4 py-3 text-foreground focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-standard text-base"
                                 />
                             </div>
                         </div>
 
-                        {/* Referral Code Field (Optional) */}
+                        {/* Optional Profile Info Accordion */}
                         <div>
-                            <label className="block text-sm font-medium text-foreground/80 mb-2">
-                                Referral Code <span className="text-muted-foreground">(Optional)</span>
-                            </label>
-                            <div className="relative">
-                                <Gift className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                                <input
-                                    type="text"
-                                    value={formData.referredBy}
-                                    onChange={(e) => setFormData({ ...formData, referredBy: e.target.value.toUpperCase() })}
-                                    className="w-full bg-background/40 border border-input rounded-xl pl-12 pr-4 py-3 text-foreground focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-standard uppercase verified-inputs"
-                                />
-                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setFormData({ ...formData, showMore: !formData.showMore })}
+                                className="text-xs font-semibold text-primary hover:underline flex items-center gap-1 py-1"
+                            >
+                                {formData.showMore ? "− Hide optional details" : "+ Add Full Name or Referral Code (Optional)"}
+                            </button>
                         </div>
+
+                        {formData.showMore && (
+                            <div className="space-y-4 pt-2 border-t border-border/50 animate-in fade-in duration-200">
+                                {/* Name Field */}
+                                <div>
+                                    <label className="block text-sm font-medium text-foreground/80 mb-2">
+                                        Full Name <span className="text-muted-foreground text-xs">(Optional)</span>
+                                    </label>
+                                    <div className="relative">
+                                        <User className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                                        <input
+                                            type="text"
+                                            placeholder="Your name"
+                                            value={formData.name}
+                                            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                                            className="w-full bg-background/40 border border-input rounded-xl pl-12 pr-4 py-3 text-foreground focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-standard"
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* Username Field */}
+                                <div>
+                                    <label className="block text-sm font-medium text-foreground/80 mb-2">
+                                        Username <span className="text-muted-foreground text-xs">(Optional)</span>
+                                    </label>
+                                    <div className="relative">
+                                        <AtSymbol className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                                        <input
+                                            type="text"
+                                            placeholder="e.g. striker24"
+                                            minLength={3}
+                                            maxLength={20}
+                                            value={formData.username}
+                                            onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+                                            className="w-full bg-background/40 border border-input rounded-xl pl-12 pr-4 py-3 text-foreground focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-standard"
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* Referral Code Field */}
+                                <div>
+                                    <label className="block text-sm font-medium text-foreground/80 mb-2">
+                                        Referral Code <span className="text-muted-foreground text-xs">(Optional)</span>
+                                    </label>
+                                    <div className="relative">
+                                        <Gift className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                                        <input
+                                            type="text"
+                                            value={formData.referredBy}
+                                            onChange={(e) => setFormData({ ...formData, referredBy: e.target.value.toUpperCase() })}
+                                            className="w-full bg-background/40 border border-input rounded-xl pl-12 pr-4 py-3 text-foreground focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-standard uppercase"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        )}
 
                         {/* T&C Agreement */}
                         <div className="flex items-start gap-3 mt-6">
@@ -283,9 +267,9 @@ function RegisterForm() {
                         <button
                             type="submit"
                             disabled={loading || !agreedToTerms}
-                            className="brand-gradient w-full rounded-xl px-6 py-3 font-bold text-white shadow-lg shadow-primary/25 transition-standard hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed mt-4"
+                            className="relative z-30 cursor-pointer brand-gradient w-full rounded-xl px-6 py-3 font-bold text-white shadow-lg shadow-primary/25 transition-standard hover:-translate-y-0.5 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed mt-4"
                         >
-                            {loading ? "Creating account..." : "Create Account"}
+                            {loading ? "Creating account..." : "Join Now"}
                         </button>
                     </form>
 

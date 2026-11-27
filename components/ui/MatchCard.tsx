@@ -51,14 +51,14 @@ export function MatchCard({
                 {match.participants.map((p, idx) => (
                     <OddsButton
                         key={p.schoolId}
-                        label={match.isVirtual ? (idx + 1).toString() : p.name}
+                        label={(idx + 1).toString()}
                         odds={p.odd}
                         matchId={match.id}
                         matchLabel={matchLabel}
                         marketName="Match Winner"
-                        showLabel={match.isVirtual}
+                        showLabel={true}
                         onClick={onOddsClick}
-                        isSelected={checkSelected?.(`${match.id}-Match Winner-${match.isVirtual ? (idx + 1).toString() : p.name}`)}
+                        isSelected={checkSelected?.(`${match.id}-Match Winner-${idx + 1}`)}
                         tournamentName={match.tournamentName || undefined}
                         stage={match.stage}
                     />

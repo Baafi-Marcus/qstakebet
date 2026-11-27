@@ -266,11 +266,12 @@ export function isSelectionWinner(
     const market = marketName.toLowerCase().trim()
 
     // 1. MATCH WINNER (1X2 / 12)
-    if (market === "match winner" || market === "1x2" || market === "win" || market === "12") {
+    if (market === "match winner" || market === "1x2" || market === "win" || market === "12" || market === "full time result") {
         const isFinished = match.status === 'finished'
         if (!isFinished) return { resolved: false, isWin: false }
 
-        if (selectionId === "X" || label === "Draw") {
+        // Draw selection ("X", "Draw", or raw label "X")
+        if (selectionId === "X" || label === "Draw" || label.toUpperCase() === "X" || selectionId.endsWith("-X")) {
             if (isVirtualOutcome) {
                 const vScores = vOutcome.totalScores;
                 if (vScores.length === 2) return { resolved: true, isWin: vScores[0] === vScores[1] };
@@ -284,14 +285,32 @@ export function isSelectionWinner(
             const winnerName = vOutcome.schools[vOutcome.winnerIndex];
             const normalizedSid = selectionId.startsWith('v-') ? selectionId.substring(2) : selectionId;
 
-            if (selectionId === "1") return { resolved: true, isWin: vOutcome.winnerIndex === 0 };
-            if (selectionId === "2") return { resolved: true, isWin: vOutcome.winnerIndex === 1 };
+            if (selectionId === "1" || label === "1") return { resolved: true, isWin: vOutcome.winnerIndex === 0 };
+            if (selectionId === "2" || label === "2") return { resolved: true, isWin: vOutcome.winnerIndex === 1 };
             return { resolved: true, isWin: winnerName === normalizedSid };
+        }
+
+        // Standard matches: resolve 1 (Home) and 2 (Away)
+        const teamAId = participants[0]?.schoolId;
+        const teamBId = participants[1]?.schoolId;
+        const scoreA = (teamAId && scores[teamAId] !== undefined) ? scores[teamAId] : 0;
+        const scoreB = (teamBId && scores[teamBId] !== undefined) ? scores[teamBId] : 0;
+
+        // Label / selectionId 1 -> Home win
+        if (label === "1" || selectionId === "1" || selectionId.endsWith("-1") || label === participants[0]?.name) {
+            if (result.winner) return { resolved: true, isWin: result.winner === teamAId };
+            return { resolved: true, isWin: scoreA > scoreB };
+        }
+
+        // Label / selectionId 2 -> Away win
+        if (label === "2" || selectionId === "2" || selectionId.endsWith("-2") || label === participants[1]?.name) {
+            if (result.winner) return { resolved: true, isWin: result.winner === teamBId };
+            return { resolved: true, isWin: scoreB > scoreA };
         }
 
         if (result.winner === selectionId) return { resolved: true, isWin: true };
 
-        // Final score check
+        // Final score check by schoolId
         if (scores[selectionId] !== undefined) {
             const myScore = scores[selectionId];
             const otherScores = Object.entries(scores).filter(([id]) => id !== selectionId).map(([_, s]) => s);

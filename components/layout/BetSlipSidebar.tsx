@@ -1,7 +1,7 @@
 "use client"
 
 import React from "react"
-import { cn } from "@/lib/utils"
+import { cn, getSelectionDisplay } from "@/lib/utils"
 import { BetSlipContext } from "@/lib/store/context"
 import { X, Loader2, Trash2, ChevronDown, Trophy, Target, Timer, Lightbulb, Activity, Gift } from "lucide-react"
 import { BookingSuccessModal } from "@/components/ui/BookingSuccessModal"
@@ -401,40 +401,42 @@ export function BetSlipSidebar() {
                     <>
                         <div className="flex-1 space-y-1 overflow-y-auto p-3 relative">
 
-                            {selections.map((item) => (
+                            {selections.map((item) => {
+                                const display = getSelectionDisplay(item.label, item.marketName, item.matchLabel);
+                                return (
                                 <div
                                     key={item.selectionId}
                                     onClick={() => context?.setSelectedMatchId(item.matchId)}
-                                    className="group relative cursor-pointer rounded-xl border border-border/50 bg-card/40 px-3 py-2.5 transition-colors hover:border-primary/30 hover:bg-card/70"
+                                    className="group relative cursor-pointer rounded-xl border border-border/50 bg-card/40 px-3 py-2 transition-colors hover:border-primary/30 hover:bg-card/70"
                                 >
-                                    <div className="flex items-start gap-2.5">
+                                    <div className="flex items-start gap-2">
                                         {/* Dynamic Sport Icon - Smaller */}
-                                        <div className="mt-0.5 grid h-7 w-7 flex-shrink-0 place-items-center rounded-lg border border-border/60 bg-muted/40 text-muted-foreground">
+                                        <div className="mt-0.5 grid h-6 w-6 flex-shrink-0 place-items-center rounded-lg border border-border/60 bg-muted/40 text-muted-foreground">
                                             {getSportIcon(item.sportType)}
                                         </div>
 
                                         <div className="flex-1 min-w-0">
                                             <div className="flex justify-between items-start gap-2">
                                                 {/* Selection Name */}
-                                                <div className="truncate text-[13px] font-black text-foreground">
-                                                    {item.label}
+                                                <div className="truncate text-xs font-bold text-foreground">
+                                                    <span>{display.label}</span>
                                                     {(item as any).matchStatus === 'finished' && (
-                                                        <span className="ml-2 text-[8px] bg-red-500/20 text-red-500 px-1 py-0.5 rounded uppercase font-black">Finished</span>
+                                                        <span className="ml-1.5 text-[8px] bg-red-500/20 text-red-500 px-1 py-0.5 rounded uppercase font-bold">Finished</span>
                                                     )}
                                                 </div>
 
                                                 {/* Odds & Remove */}
-                                                <div className="flex items-center gap-2 flex-shrink-0">
+                                                <div className="flex items-center gap-1.5 flex-shrink-0">
                                                     <div className={cn(
-                                                        "text-white font-black text-base",
+                                                        "text-white font-bold text-sm tabular-nums",
                                                         (item as any).matchStatus === 'finished' && "opacity-30 line-through"
                                                     )}>
                                                         {item.odds.toFixed(2)}
                                                     </div>
                                                     <button
                                                         onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            removeSelection(item.selectionId);
+                                                             e.stopPropagation();
+                                                             removeSelection(item.selectionId);
                                                         }}
                                                         className="p-1 text-slate-500 hover:text-red-400 hover:bg-red-400/10 rounded transition-all"
                                                     >
@@ -443,18 +445,18 @@ export function BetSlipSidebar() {
                                                 </div>
                                             </div>
 
-                                            {/* Combined Match & Market Name */}
-                                            <div className="mt-0.5 flex items-center gap-1.5">
-                                                <span className="max-w-[130px] truncate text-[10px] font-semibold text-muted-foreground">{item.matchLabel}</span>
-                                                <span className="text-[10px] text-border">•</span>
-                                                <span className="truncate text-[9px] font-black uppercase tracking-wide text-primary">{item.marketName}</span>
+                                            {/* Combined Match & Market Name - clean, controlled font size */}
+                                            <div className="mt-0.5 flex items-center gap-1.5 text-[10px] leading-tight">
+                                                <span className="truncate max-w-[140px] font-medium text-muted-foreground">{item.matchLabel}</span>
+                                                <span className="text-border">•</span>
+                                                <span className="truncate font-semibold uppercase tracking-wider text-primary">{item.marketName}</span>
                                             </div>
 
                                             {/* Match Result Display - Compact */}
                                             {(item as any).matchStatus === 'finished' && (item as any).matchResult && (
-                                                <div className="mt-1.5 py-1 px-2 bg-slate-800/50 rounded flex items-center gap-2 border border-white/5">
-                                                    <span className="text-[8px] text-slate-500 uppercase font-black">Result</span>
-                                                    <span className="text-[10px] text-white font-black">
+                                                <div className="mt-1 py-0.5 px-2 bg-slate-800/50 rounded flex items-center gap-1.5 border border-white/5">
+                                                    <span className="text-[8px] text-slate-500 uppercase font-bold">Result</span>
+                                                    <span className="text-[10px] text-white font-bold">
                                                         {Object.entries((item as any).matchResult.scores || {}).map(([id, score], idx, arr) => (
                                                             <React.Fragment key={id}>
                                                                 {score as number}{idx < arr.length - 1 ? ' - ' : ''}
@@ -482,7 +484,8 @@ export function BetSlipSidebar() {
                                         </div>
                                     )}
                                 </div>
-                            ))}
+                                );
+                            })}
                         </div>
 
                         {/* Unified Compact Summary Card - Pinned to bottom */}

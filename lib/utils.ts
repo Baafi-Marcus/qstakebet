@@ -43,3 +43,52 @@ export function getStageBadgeStyles(stage: string): string {
   }
   return "bg-slate-500/10 text-slate-400 border border-slate-500/20";
 }
+
+/**
+ * Maps a selection label to a friendly display string in betslip/tickets:
+ * 1 -> Home team name (or "Home")
+ * 2 -> Away team name (or "Away")
+ * X -> "Draw (X)"
+ */
+export function getSelectionDisplay(
+  label: string,
+  marketName: string,
+  matchLabel?: string
+): { label: string; subLabel?: string } {
+  const normMarket = (marketName || "").toLowerCase().trim();
+  const isMatchWinner =
+    normMarket === "match winner" ||
+    normMarket === "1x2" ||
+    normMarket === "full time result" ||
+    normMarket === "win";
+
+  const rawLabel = (label || "").trim();
+
+  if (isMatchWinner) {
+    const teams = matchLabel ? matchLabel.split(/\s+vs\.?\s+|\s+-\s+/i) : [];
+    const homeTeam = teams[0]?.trim();
+    const awayTeam = teams[1]?.trim();
+
+    if (rawLabel === "1") {
+      return {
+        label: homeTeam ? `${homeTeam} (1)` : "Home (1)",
+        subLabel: "Home"
+      };
+    }
+    if (rawLabel === "2") {
+      return {
+        label: awayTeam ? `${awayTeam} (2)` : "Away (2)",
+        subLabel: "Away"
+      };
+    }
+    if (rawLabel.toUpperCase() === "X") {
+      return {
+        label: "Draw (X)",
+        subLabel: "Draw"
+      };
+    }
+  }
+
+  return { label: rawLabel };
+}
+

@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react"
 import { Trophy, ChevronDown, ChevronUp, Share2, Edit2, Clock, Zap, Target, HelpCircle } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn, getSelectionDisplay } from "@/lib/utils"
 import gsap from "gsap"
 
 interface BetTicketProps {
@@ -140,11 +140,16 @@ export function BetTicket({ bet, isHistory = false }: BetTicketProps) {
                                     </div>
 
                                     <div className="flex items-center gap-3">
-                                        <div className="flex items-center gap-1.5 bg-white/5 px-3 py-1.5 rounded-xl border border-white/5">
-                                            <span className="text-xs font-black text-primary">{sel.label}</span>
-                                            <span className="text-[10px] font-bold text-slate-500">@</span>
-                                            <span className="text-xs font-black text-white">{sel.odds.toFixed(2)}</span>
-                                        </div>
+                                        {(() => {
+                                            const display = getSelectionDisplay(sel.label, sel.marketName, sel.matchLabel);
+                                            return (
+                                                <div className="flex items-center gap-1.5 bg-white/5 px-3 py-1.5 rounded-xl border border-white/5">
+                                                    <span className="text-xs font-black text-primary">{display.label}</span>
+                                                    <span className="text-[10px] font-bold text-slate-500">@</span>
+                                                    <span className="text-xs font-black text-white">{sel.odds.toFixed(2)}</span>
+                                                </div>
+                                            );
+                                        })()}
 
                                         {/* Dynamic Badges based on market or logic */}
                                         {sel.marketName.toLowerCase().includes("score") && (

@@ -5,7 +5,7 @@ import Image from "next/image"
 import { X, Copy, Share2, Download, Send, Activity, Info, Loader2, MessageCircle, Twitter, Share, Search } from "lucide-react"
 import { toJpeg } from 'html-to-image'
 import { format } from "date-fns"
-import { cn } from "@/lib/utils"
+import { cn, getSelectionDisplay } from "@/lib/utils"
 
 interface BookingSuccessModalProps {
     code: string
@@ -264,7 +264,9 @@ export function BookingSuccessModal({ code, selections, totalOdds, onClose, onLo
                         </div>
 
                         <div className="space-y-4">
-                            {selections.map((s, i) => (
+                            {selections.map((s, i) => {
+                                const display = getSelectionDisplay(s.label, s.marketName, s.matchLabel);
+                                return (
                                 <div key={i} className="group flex flex-col gap-1 border-b border-white/5 pb-4 last:border-0 last:pb-0">
                                     <div className="flex justify-between items-start">
                                         <div className="space-y-0.5">
@@ -280,15 +282,20 @@ export function BookingSuccessModal({ code, selections, totalOdds, onClose, onLo
                                     <div className="flex gap-4 items-center">
                                         <div className="flex flex-col">
                                             <span className="text-[9px] font-bold text-slate-600 uppercase tracking-wider">Market</span>
-                                            <span className="text-[11px] font-black text-slate-300">Match Winner (1X2)</span>
+                                            <span className="text-[11px] font-black text-slate-300">{s.marketName || "Match Winner (1X2)"}</span>
                                         </div>
                                         <div className="flex flex-col border-l border-white/5 pl-4">
                                             <span className="text-[9px] font-bold text-slate-600 uppercase tracking-wider">Selection</span>
-                                            <span className="text-[11px] font-black text-white">{s.label}</span>
+                                            <span className="text-[11px] font-black text-white">{display.label}</span>
+                                        </div>
+                                        <div className="flex flex-col border-l border-white/5 pl-4">
+                                            <span className="text-[9px] font-bold text-slate-600 uppercase tracking-wider">Odds</span>
+                                            <span className="text-[11px] font-black text-emerald-400 font-mono">{s.odds.toFixed(2)}</span>
                                         </div>
                                     </div>
                                 </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     </div>
 

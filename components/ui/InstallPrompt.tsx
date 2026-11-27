@@ -23,7 +23,7 @@ export function InstallPrompt() {
     const [deferredPrompt, setDeferredPrompt] = useState<any>(null)
 
     useEffect(() => {
-        if (pathname.startsWith("/admin")) return
+        if (pathname.startsWith("/admin") || pathname.startsWith("/auth")) return
 
         let dismissed = false
         try {
@@ -62,7 +62,7 @@ export function InstallPrompt() {
         }
     }, [visible])
 
-    if (!visible || pathname.startsWith("/admin")) return null
+    if (!visible || pathname.startsWith("/admin") || pathname.startsWith("/auth")) return null
 
     const dismiss = () => {
         setVisible(false)

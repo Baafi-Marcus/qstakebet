@@ -281,43 +281,87 @@ export function MatchRow({
                         )}
                         {activeMarket === 'winner' && (
                             <>
-                                {participants.map((p, idx) => (
-                                    <div key={p.schoolId} className="flex w-[52px] items-center justify-center sm:w-[62px] md:w-[72px]">
-                                        <OddsButton
-                                            label={(idx + 1).toString()}
-                                            odds={p.odd || match.odds?.[p.schoolId] || null}
-                                            matchId={match.id}
-                                            matchLabel={matchLabel}
-                                            marketName="Match Winner"
-                                            showLabel={true}
-                                            onClick={onOddsClick}
-                                            isSelected={checkSelected(`${match.id}-Match Winner-${idx + 1}`)}
-                                            isCorrelated={checkIsCorrelated?.(match.id, "Match Winner")}
-                                            sportType={match.sportType}
-                                            tournamentName={match.tournamentName || undefined}
-                                            stage={match.stage}
-                                            className="h-full w-full"
-                                        />
-                                    </div>
-                                ))}
-                                {(match.odds?.["X"] || match.odds?.["Draw"] || match.sportType === "football" || match.sportType === "handball") && (
-                                    <div key="draw" className="flex w-[52px] items-center justify-center sm:w-[62px] md:w-[72px]">
-                                        <OddsButton
-                                            label="X"
-                                            odds={match.odds?.["X"] ?? match.odds?.["Draw"] ?? null}
-                                            matchId={match.id}
-                                            matchLabel={matchLabel}
-                                            marketName="Match Winner"
-                                            showLabel={true}
-                                            onClick={onOddsClick}
-                                            isSelected={checkSelected(`${match.id}-Match Winner-X`)}
-                                            isCorrelated={checkIsCorrelated?.(match.id, "Match Winner")}
-                                            sportType={match.sportType}
-                                            tournamentName={match.tournamentName || undefined}
-                                            stage={match.stage}
-                                            className="h-full w-full"
-                                        />
-                                    </div>
+                                {participants.length === 2 ? (
+                                    <>
+                                        {/* Home (1) */}
+                                        <div key={participants[0].schoolId} className="flex w-[52px] items-center justify-center sm:w-[62px] md:w-[72px]">
+                                            <OddsButton
+                                                label="1"
+                                                odds={participants[0].odd || match.odds?.[participants[0].schoolId] || null}
+                                                matchId={match.id}
+                                                matchLabel={matchLabel}
+                                                marketName="Match Winner"
+                                                showLabel={true}
+                                                onClick={onOddsClick}
+                                                isSelected={checkSelected(`${match.id}-Match Winner-1`)}
+                                                isCorrelated={checkIsCorrelated?.(match.id, "Match Winner")}
+                                                sportType={match.sportType}
+                                                tournamentName={match.tournamentName || undefined}
+                                                stage={match.stage}
+                                                className="h-full w-full"
+                                            />
+                                        </div>
+                                        {/* Draw (X) */}
+                                        {(match.odds?.["X"] || match.odds?.["Draw"] || match.sportType === "football" || match.sportType === "handball") && (
+                                            <div key="draw" className="flex w-[52px] items-center justify-center sm:w-[62px] md:w-[72px]">
+                                                <OddsButton
+                                                    label="X"
+                                                    odds={match.odds?.["X"] ?? match.odds?.["Draw"] ?? null}
+                                                    matchId={match.id}
+                                                    matchLabel={matchLabel}
+                                                    marketName="Match Winner"
+                                                    showLabel={true}
+                                                    onClick={onOddsClick}
+                                                    isSelected={checkSelected(`${match.id}-Match Winner-X`)}
+                                                    isCorrelated={checkIsCorrelated?.(match.id, "Match Winner")}
+                                                    sportType={match.sportType}
+                                                    tournamentName={match.tournamentName || undefined}
+                                                    stage={match.stage}
+                                                    className="h-full w-full"
+                                                />
+                                            </div>
+                                        )}
+                                        {/* Away (2) */}
+                                        <div key={participants[1].schoolId} className="flex w-[52px] items-center justify-center sm:w-[62px] md:w-[72px]">
+                                            <OddsButton
+                                                label="2"
+                                                odds={participants[1].odd || match.odds?.[participants[1].schoolId] || null}
+                                                matchId={match.id}
+                                                matchLabel={matchLabel}
+                                                marketName="Match Winner"
+                                                showLabel={true}
+                                                onClick={onOddsClick}
+                                                isSelected={checkSelected(`${match.id}-Match Winner-2`)}
+                                                isCorrelated={checkIsCorrelated?.(match.id, "Match Winner")}
+                                                sportType={match.sportType}
+                                                tournamentName={match.tournamentName || undefined}
+                                                stage={match.stage}
+                                                className="h-full w-full"
+                                            />
+                                        </div>
+                                    </>
+                                ) : (
+                                    <>
+                                        {participants.map((p, idx) => (
+                                            <div key={p.schoolId} className="flex w-[52px] items-center justify-center sm:w-[62px] md:w-[72px]">
+                                                <OddsButton
+                                                    label={(idx + 1).toString()}
+                                                    odds={p.odd || match.odds?.[p.schoolId] || null}
+                                                    matchId={match.id}
+                                                    matchLabel={matchLabel}
+                                                    marketName="Match Winner"
+                                                    showLabel={true}
+                                                    onClick={onOddsClick}
+                                                    isSelected={checkSelected(`${match.id}-Match Winner-${idx + 1}`)}
+                                                    isCorrelated={checkIsCorrelated?.(match.id, "Match Winner")}
+                                                    sportType={match.sportType}
+                                                    tournamentName={match.tournamentName || undefined}
+                                                    stage={match.stage}
+                                                    className="h-full w-full"
+                                                />
+                                            </div>
+                                        ))}
+                                    </>
                                 )}
                             </>
                         )}
