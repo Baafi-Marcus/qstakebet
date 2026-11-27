@@ -39,11 +39,26 @@ export default function LoginPage() {
             }
 
             // Return to the page that asked for sign-in, falling back to home.
-            // Only same-app relative paths are honoured.
+            // The middleware passes an absolute URL for this app, so resolve it
+            // and only honour targets in this app (loopback hosts may disagree
+            // between localhost and 127.0.0.1 in development).
             const callbackUrl = new URLSearchParams(window.location.search).get("callbackUrl")
-            window.location.href = callbackUrl?.startsWith("/") && !callbackUrl.startsWith("//")
-                ? callbackUrl
-                : "/"
+            const isLoopback = (hostname: string) =>
+                hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1"
+            let destination = "/"
+            if (callbackUrl) {
+                try {
+                    const target = new URL(callbackUrl, window.location.origin)
+                    const sameApp = target.origin === window.location.origin
+                        || (isLoopback(target.hostname) && isLoopback(window.location.hostname))
+                    if (sameApp) {
+                        destination = `${target.pathname}${target.search}${target.hash}`
+                    }
+                } catch {
+                    // Malformed callbackUrl: fall back to home
+                }
+            }
+            window.location.href = destination
         } catch (err) {
             console.error("Sign-in exception:", err)
             setError(
