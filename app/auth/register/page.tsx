@@ -171,10 +171,10 @@ function RegisterForm() {
                             </div>
                         </div>
 
-                        {/* Phone Field (Required) */}
+                        {/* Phone Field (Required - MoMo only) */}
                         <div>
                             <label className="block text-sm font-medium text-foreground/80 mb-2">
-                                Mobile Number <span className="text-red-400">*</span>
+                                MoMo Number <span className="text-red-400">*</span> <span className="text-muted-foreground text-xs">(MTN, Telecel, AT)</span>
                             </label>
                             <div className="relative">
                                 <Phone className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
@@ -187,6 +187,7 @@ function RegisterForm() {
                                     className="w-full bg-background/40 border border-input rounded-xl pl-12 pr-4 py-3 text-foreground focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-standard font-mono text-base"
                                 />
                             </div>
+                            <p className="mt-1 text-[11px] text-muted-foreground">Only registered Mobile Money accounts allowed. One account per MoMo number.</p>
                         </div>
 
                         {/* Password Field (Required) */}

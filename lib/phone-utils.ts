@@ -77,13 +77,24 @@ export function getProviderName(method: string): string {
 /**
  * Validates if a phone number is a valid Ghanaian mobile number
  */
+/**
+ * Validates if a phone number is a valid Ghanaian mobile number
+ */
 export function isValidGhanaPhone(phone: string): boolean {
     const cleaned = phone.replace(/[\s\-+]/g, "");
     const local = cleaned.startsWith("233") ? cleaned.slice(3) : cleaned;
 
-    // Must be 10 digits starting with 0, or 9 digits without 0
     if (local.startsWith("0")) {
         return local.length === 10 && /^0[2-5][0-9]{8}$/.test(local);
     }
     return local.length === 9 && /^[2-5][0-9]{8}$/.test(local);
+}
+
+/**
+ * Validates if a phone number belongs to a supported Mobile Money provider (MTN, Telecel, AT)
+ */
+export function isGhanaMoMoPhone(phone: string): boolean {
+    const formatted = formatPhoneNumber(phone);
+    if (!/^0\d{9}$/.test(formatted)) return false;
+    return detectPaymentMethod(formatted) !== null;
 }

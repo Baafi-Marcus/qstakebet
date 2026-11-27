@@ -1,9 +1,26 @@
 import { z } from "zod";
+import { formatPhoneNumber, detectPaymentMethod } from "@/lib/phone-utils";
 
 /**
- * Shared validation rules
+ * Ghana MoMo phone validation
+ * Validates Ghanaian Mobile Money prefixes:
+ * MTN MoMo: 024, 025, 053, 054, 055, 059
+ * Telecel Cash: 020, 050
+ * AT Money: 026, 027, 056, 057
  */
-const phoneRegex = /^(?:\+233|0)[235]\d{8}$/; // Basic Ghana phone regex
+export function isValidGhanaMoMo(phone: string): boolean {
+    if (!phone) return false;
+    const formatted = formatPhoneNumber(phone);
+    if (!/^0\d{9}$/.test(formatted)) return false;
+    return detectPaymentMethod(formatted) !== null;
+}
+
+const momoPhoneSchema = z.string()
+    .min(1, "Phone number is required")
+    .refine((val) => isValidGhanaMoMo(val), {
+        message: "Must be a valid Ghana Mobile Money number (MTN, Telecel, or AT)"
+    });
+
 const passwordSchema = z.string().min(6, "Password must be at least 6 characters");
 
 /**
@@ -15,7 +32,7 @@ export const RegisterUserSchema = z.object({
         .regex(/^[a-zA-Z0-9_]{3,20}$/, "Username must be 3-20 characters (letters, numbers, underscores only)")
         .optional(),
     email: z.string().email("Invalid email address"),
-    phone: z.string().regex(phoneRegex, "Invalid Ghana phone number (e.g., 024xxxxxxx)"),
+    phone: momoPhoneSchema,
     password: passwordSchema,
     referredBy: z.string().optional(),
     almaMater: z.string().optional()
@@ -33,7 +50,7 @@ export const UsernameSchema = z.string()
 export const RegisterAdminSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters"),
     email: z.string().email("Invalid email address"),
-    phone: z.string().regex(phoneRegex, "Invalid Ghana phone number"),
+    phone: momoPhoneSchema,
     password: passwordSchema,
     adminToken: z.string().min(1, "Admin registration token is required")
 });
@@ -42,7 +59,7 @@ export const RegisterAdminSchema = z.object({
  * Login Schema
  */
 export const LoginSchema = z.object({
-    phone: z.string().regex(phoneRegex, "Invalid phone number"),
+    phone: z.string().min(1, "Phone number is required"),
     password: z.string().min(1, "Password is required")
 });
 

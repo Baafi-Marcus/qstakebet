@@ -1,7 +1,7 @@
 "use server"
 
 import { db } from "./db"
-import { schools, tournaments, matches, realSchoolStats, users, pendingResults, fantasyLineups, quarterFinalPredictions, semiFinalPredictions, grandFinalPredictions } from "./db/schema"
+import { schools, tournaments, matches, realSchoolStats, schoolStrengths, users, pendingResults, fantasyLineups, quarterFinalPredictions, semiFinalPredictions, grandFinalPredictions } from "./db/schema"
 import { eq, and, sql, inArray, ne, asc } from "drizzle-orm"
 import { parseResultsWithAI, type ParsedResult } from "./ai-result-parser"
 import { parseRosterWithAI } from "./ai-roster-parser"
@@ -526,31 +526,61 @@ export async function calculateInitialOdds(schoolIds: string[], sportType: strin
     let level = 'shs';
     if (tournamentId) {
         const t = await db.select({ level: tournaments.level }).from(tournaments).where(eq(tournaments.id, tournamentId)).limit(1);
-        if (t.length > 0) level = t[0].level;
+        if (t.length > 0 && t[0].level) level = t[0].level;
     }
 
-    // ACSES/University Rules: Higher Margin, Tight Caps
+    // ACSES/University Rules: Higher Margin, Tight Realistic Caps
     const isUniversity = level === 'university';
-    const effectiveMargin = isUniversity ? 0.15 : margin;
-    const minOdd = isUniversity ? 1.08 : 1.01;
-    const maxOdd = isUniversity ? 3.50 : 100.0;
-    // 1. Base rating defaults to 50 for all schools (legacy strengths table removed)
-    const baseStrengths: { schoolId: string; rating?: unknown }[] = [];
+    const effectiveMargin = isUniversity ? 0.15 : Math.max(0.10, margin);
+    // Sportsbook calibration: ensure odds aren't unrealistically inflated or too tiny
+    const minOdd = 1.10;
+    const maxOdd = isUniversity ? 3.80 : 5.50;
 
-    // 1b. Fetch Live Form (Tournament Specific if available, else Global)
+    // 1. Fetch persistent school rating from schoolStrengths if available
+    let baseStrengths: Array<{ schoolId: string; rating: any }> = [];
+    try {
+        baseStrengths = await db.select({
+            schoolId: schoolStrengths.schoolId,
+            rating: schoolStrengths.rating
+        })
+        .from(schoolStrengths)
+        .where(and(
+            inArray(schoolStrengths.schoolId, schoolIds),
+            eq(schoolStrengths.sportType, sportType),
+            eq(schoolStrengths.gender, gender)
+        ));
+    } catch {
+        baseStrengths = [];
+    }
+
+    // 1b. Fetch Live Form & Past Match Results
+    // We check both current tournament results and global cumulative stats in realSchoolStats
     let liveStats: any[] = [];
+    let globalStats: any[] = [];
+    try {
+        globalStats = await db.select().from(realSchoolStats)
+            .where(and(
+                inArray(realSchoolStats.schoolId, schoolIds),
+                eq(realSchoolStats.sportType, sportType),
+                eq(realSchoolStats.gender, gender)
+            ));
+    } catch {
+        globalStats = [];
+    }
+
     if (tournamentId) {
-        // Calculate dynamic form from this tournament's matches
+        // Calculate dynamic form from this tournament's settled/finished matches
         const tMatches = await db.select().from(matches).where(eq(matches.tournamentId, tournamentId));
         const schoolsInvolved = schoolIds;
 
         liveStats = schoolsInvolved.map(id => {
             const schoolMatches = tMatches.filter(m => (m.participants as any[]).some((p: any) => p.schoolId === id) && (m.status === 'finished' || m.status === 'settled'));
-            let wins = 0, draws = 0, gf = 0, ga = 0;
+            let wins = 0, draws = 0, losses = 0, gf = 0, ga = 0;
             schoolMatches.forEach(m => {
                 const res = m.result as any;
                 if (res?.winner === id) wins++;
-                else if (res?.winner === 'X') draws++;
+                else if (res?.winner === 'X' || res?.winner === 'draw') draws++;
+                else losses++;
 
                 const p = (m.participants as any[]).find((p: any) => p.schoolId === id);
                 const opp = (m.participants as any[]).find((p: any) => p.schoolId !== id);
@@ -558,56 +588,72 @@ export async function calculateInitialOdds(schoolIds: string[], sportType: strin
                 ga += parseInt(String(opp?.result || "0")) || 0;
             });
 
-            // Generate a 'currentForm' multiplier: 1.0 is base. 
-            // Simple: +5% per win, -5% per loss, +2% per goal diff
+            // Form multiplier: base 1.0. Wins boost rating, losses temper it, goal diff scales it.
             const gd = gf - ga;
-            const formMultiplier = 1.0 + (wins * 0.05) + (gd * 0.02);
-            return { schoolId: id, currentForm: Math.max(0.7, Math.min(1.5, formMultiplier)), matchesPlayed: schoolMatches.length };
+            const formMultiplier = 1.0 + (wins * 0.08) - (losses * 0.06) + (gd * 0.015);
+            return {
+                schoolId: id,
+                currentForm: Math.max(0.65, Math.min(1.65, formMultiplier)),
+                matchesPlayed: schoolMatches.length
+            };
         });
-    } else {
-        liveStats = await db.select().from(realSchoolStats)
-            .where(and(
-                inArray(realSchoolStats.schoolId, schoolIds),
-                eq(realSchoolStats.sportType, sportType),
-                eq(realSchoolStats.gender, gender)
-            ));
     }
 
-    // 2. Calculate probabilities
+    // 2. Calculate probabilities with Elo / Rating + Form multipliers
     let totalPower = 0;
     const schoolPowers = schoolIds.map(id => {
-        // Base Rating (Default 50)
-        const s = baseStrengths.find(st => st.schoolId === id);
-        let power = (s?.rating as { overall?: number })?.overall || 50;
+        // Base Rating: prioritize persistent strength table, then realSchoolStats rating/points, default to 50
+        const str = baseStrengths.find(st => st.schoolId === id);
+        let baseRating = 50;
+        if (str?.rating) {
+            const r = str.rating as any;
+            baseRating = r.overall || r[sportType] || 50;
+        } else {
+            const g = globalStats.find(gs => gs.schoolId === id);
+            if (g && g.matchesPlayed > 0) {
+                // Approximate rating from global win rate: base 50 + (winRate - 0.5)*40
+                const winRate = (g.wins || 0) / g.matchesPlayed;
+                baseRating = Math.max(30, Math.min(85, 50 + (winRate - 0.5) * 40));
+            }
+        }
 
-        // Live Form Adjustment
+        let power = baseRating;
+
+        // Apply Tournament or Global Form Multiplier
         const live = liveStats.find(l => l.schoolId === id);
         if (live && live.matchesPlayed && live.matchesPlayed > 0) {
-            const formMultiplier = live.currentForm || 1.0;
-            power = power * formMultiplier;
+            power = power * (live.currentForm || 1.0);
+        } else {
+            const g = globalStats.find(gs => gs.schoolId === id);
+            if (g && g.currentForm) {
+                power = power * g.currentForm;
+            }
         }
 
         totalPower += power;
         return { id, power };
     });
 
-    // 3. Convert power to odd: Odd = 1 / (Prob * (1 - Margin))
+    // 3. Convert power to calibrated sportsbook odds with balanced margin
     const odds: Record<string, number> = {};
     schoolPowers.forEach(sp => {
-        const prob = sp.power / totalPower;
-        const rawOdd = 1 / prob;
+        const prob = sp.power / (totalPower || 1);
+        const rawOdd = 1 / Math.max(0.01, prob);
         let finalOdd = rawOdd * (1 - effectiveMargin);
 
-        // Apply Constraints
+        // Apply realistic bounds
         finalOdd = Math.max(minOdd, Math.min(maxOdd, finalOdd));
-
         odds[sp.id] = parseFloat(finalOdd.toFixed(2));
     });
 
-    // 4. Add Draw odd for relevant sports
+    // 4. Add Draw odd for relevant sports (football, handball, etc.)
     if (sportType === "football" || sportType === "handball") {
-        // Simple logic: Draw is roughly 25-30% probability in these sports
-        odds["X"] = 3.20;
+        // Draw calibrated between 3.00 and 3.35 depending on team parity
+        const powers = schoolPowers.map(s => s.power);
+        const powerDiff = Math.abs((powers[0] || 50) - (powers[1] || 50));
+        // If teams are evenly matched, draw probability is higher (lower odd ~3.00), else ~3.30
+        const drawOdd = powerDiff < 10 ? 3.05 : (powerDiff < 25 ? 3.20 : 3.40);
+        odds["X"] = drawOdd;
     }
 
     return odds;
@@ -764,11 +810,24 @@ async function updateRealSchoolStats(match: any, resultData: { scores: any, winn
                 goalsAgainst = resultData.scores[opponent?.schoolId] || 0;
             }
 
-            // Update Form (Simple Elo-like movement)
+            // Update Form & Elo-like rating based on performance
             let formChange = 0;
-            if (isWin) formChange = 0.05;
-            else if (isDraw) formChange = 0.01;
-            else formChange = -0.05;
+            let ratingDelta = 0;
+            if (isWin) {
+                formChange = 0.08;
+                ratingDelta = 3;
+            } else if (isDraw) {
+                formChange = 0.02;
+                ratingDelta = 0.5;
+            } else {
+                formChange = -0.07;
+                ratingDelta = -2.5;
+            }
+
+            // Margin/Goal diff impact
+            const gd = goalsFor - goalsAgainst;
+            formChange += Math.max(-0.05, Math.min(0.05, gd * 0.01));
+            ratingDelta += Math.max(-2, Math.min(2, gd * 0.3));
 
             await db.update(realSchoolStats).set({
                 matchesPlayed: (stats.matchesPlayed || 0) + 1,
@@ -778,9 +837,41 @@ async function updateRealSchoolStats(match: any, resultData: { scores: any, winn
                 goalsFor: (stats.goalsFor || 0) + goalsFor,
                 goalsAgainst: (stats.goalsAgainst || 0) + goalsAgainst,
                 points: (stats.points || 0) + (isWin ? 3 : (isDraw ? 1 : 0)),
-                currentForm: Math.max(0.2, (stats.currentForm || 1.0) + formChange),
+                currentForm: Math.max(0.5, Math.min(1.8, (stats.currentForm || 1.0) + formChange)),
                 lastUpdated: new Date()
             }).where(eq(realSchoolStats.id, stats.id));
+
+            // Sync with persistent schoolStrengths so future matches use upgraded strength rating
+            try {
+                const existingStrength = await db.select().from(schoolStrengths)
+                    .where(and(
+                        eq(schoolStrengths.schoolId, schoolId),
+                        eq(schoolStrengths.sportType, sport),
+                        eq(schoolStrengths.gender, match.gender || 'male')
+                    ))
+                    .limit(1);
+
+                if (existingStrength.length > 0) {
+                    const currentRating = (existingStrength[0].rating as any)?.overall || 50;
+                    const newRating = Math.max(25, Math.min(95, Math.round((currentRating + ratingDelta) * 10) / 10));
+                    await db.update(schoolStrengths).set({
+                        rating: { overall: newRating, [sport]: newRating },
+                        updatedAt: new Date()
+                    }).where(eq(schoolStrengths.id, existingStrength[0].id));
+                } else {
+                    const newId = `str-${Date.now()}-${Math.random().toString(36).substring(7)}`;
+                    const initialRating = Math.max(25, Math.min(95, 50 + ratingDelta));
+                    await db.insert(schoolStrengths).values({
+                        id: newId,
+                        schoolId: schoolId,
+                        sportType: sport,
+                        gender: match.gender || 'male',
+                        rating: { overall: initialRating, [sport]: initialRating }
+                    });
+                }
+            } catch (err) {
+                console.warn("Failed to update schoolStrengths entry:", err);
+            }
         }
 
     } catch (e) {

@@ -7,6 +7,7 @@ import bcrypt from "bcryptjs"
 import { signIn } from "@/lib/auth"
 import { rateLimit } from "@/lib/rate-limit"
 import { RegisterUserSchema, RegisterAdminSchema } from "@/lib/validators"
+import { formatPhoneNumber, formatToInternational } from "@/lib/phone-utils"
 
 const WELCOME_SMS = "Welcome to QSTAKEfantasy! Your NSMQ Fantasy account is ready. Draft your school squad and climb the leaderboard!"
 
@@ -34,16 +35,28 @@ export async function registerUser(data: {
     const validatedData = validation.data;
 
     try {
-        // Normalize phone number and email
-        const cleanPhone = data.phone.replace(/\s+/g, "");
+        const { formatPhoneNumber, formatToInternational } = await import("@/lib/phone-utils");
+        // Canonical format is always 0XXXXXXXXX (10 digits)
+        const cleanPhone = formatPhoneNumber(data.phone);
+        const intlPhone = formatToInternational(data.phone);
+        const rawPhone = data.phone.replace(/\s+/g, "");
         const cleanEmail = data.email.trim().toLowerCase();
 
-        // Check if user already exists (email or phone)
-        const existingUser = await db.select().from(users)
-            .where(or(eq(users.email, cleanEmail), eq(users.phone, cleanPhone)))
+        // Check if user already exists (email or any representation of phone)
+        const existingUser = await db.select({ id: users.id, email: users.email, phone: users.phone }).from(users)
+            .where(or(
+                eq(users.email, cleanEmail),
+                eq(users.phone, cleanPhone),
+                eq(users.phone, intlPhone),
+                eq(users.phone, rawPhone)
+            ))
             .limit(1)
 
         if (existingUser.length > 0) {
+            const isPhoneMatch = [cleanPhone, intlPhone, rawPhone].includes(existingUser[0].phone);
+            if (isPhoneMatch) {
+                return { success: false, error: "This MoMo phone number is already registered. You cannot register twice with the same number." }
+            }
             return { success: false, error: "Email or Phone already registered. Please sign in." }
         }
 
@@ -86,9 +99,9 @@ export async function registerUser(data: {
             return { success: false, error: "Failed to create user" }
         }
 
-        // Auto sign in
+        // Auto sign in with canonical phone
         await signIn("credentials", {
-            phone: data.phone,
+            phone: cleanPhone,
             password: data.password,
             redirect: false
         })
@@ -143,6 +156,7 @@ export async function registerAdmin(data: {
             return { success: false, error: "Email or Phone already registered" }
         }
 
+        const cleanPhone = formatPhoneNumber(data.phone)
         const passwordHash = await bcrypt.hash(data.password, 10)
         const userId = `adm-${Math.random().toString(36).substr(2, 9)}`
         const referralCode = `ADM-${data.name.substring(0, 3).toUpperCase()}${Math.random().toString(36).substr(2, 4).toUpperCase()}`
@@ -152,7 +166,7 @@ export async function registerAdmin(data: {
             email: data.email,
             passwordHash,
             name: data.name,
-            phone: data.phone,
+            phone: cleanPhone,
             referralCode,
             role: "admin",
             status: "active"
@@ -162,9 +176,9 @@ export async function registerAdmin(data: {
             return { success: false, error: "Failed to create admin" }
         }
 
-        // Auto sign in
+        // Auto sign in with canonical phone
         await signIn("credentials", {
-            phone: data.phone,
+            phone: cleanPhone,
             password: data.password,
             redirect: false
         })
