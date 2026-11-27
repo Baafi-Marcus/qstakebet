@@ -11,9 +11,9 @@ import { RegisterUserSchema, RegisterAdminSchema } from "@/lib/validators"
 const WELCOME_SMS = "Welcome to QSTAKEfantasy! Your NSMQ Fantasy account is ready. Draft your school squad and climb the leaderboard!"
 
 export async function registerUser(data: {
-    email?: string
+    email: string
     password: string
-    name?: string
+    name: string
     username?: string
     phone: string
     referredBy?: string
@@ -34,21 +34,17 @@ export async function registerUser(data: {
     const validatedData = validation.data;
 
     try {
-        // Normalize phone number
+        // Normalize phone number and email
         const cleanPhone = data.phone.replace(/\s+/g, "");
-
-        // Generate synthetic or provided email (users table requires non-null unique email)
-        const email = (data.email && data.email.trim().length > 0)
-            ? data.email.trim().toLowerCase()
-            : `${cleanPhone.replace(/[^0-9]/g, "")}@user.qstakebet.local`;
+        const cleanEmail = data.email.trim().toLowerCase();
 
         // Check if user already exists (email or phone)
         const existingUser = await db.select().from(users)
-            .where(or(eq(users.email, email), eq(users.phone, cleanPhone)))
+            .where(or(eq(users.email, cleanEmail), eq(users.phone, cleanPhone)))
             .limit(1)
 
         if (existingUser.length > 0) {
-            return { success: false, error: "Phone number already registered. Please sign in." }
+            return { success: false, error: "Email or Phone already registered. Please sign in." }
         }
 
         // Check username availability (case-insensitive)
@@ -66,14 +62,14 @@ export async function registerUser(data: {
 
         // Generate unique user ID and referral code
         const userId = `usr-${Math.random().toString(36).substr(2, 9)}`
-        const displayName = data.name?.trim() || `User_${cleanPhone.slice(-4)}`;
-        const referralPrefix = (data.name?.trim() ? data.name.trim().substring(0, 3) : "QST").toUpperCase();
+        const displayName = data.name.trim();
+        const referralPrefix = (displayName.length >= 3 ? displayName.substring(0, 3) : "QST").toUpperCase();
         const referralCode = `${referralPrefix}${Math.random().toString(36).substr(2, 6).toUpperCase()}`
 
-        // Create user
+        // Create user (NO OTP - immediate active verified account)
         const newUser = await db.insert(users).values({
             id: userId,
-            email,
+            email: cleanEmail,
             passwordHash,
             name: displayName,
             username: data.username || null,

@@ -373,19 +373,21 @@ export function HomeClient({ initialMatches }: HomeClientProps) {
                             </div>
                         )}
 
-                        <div className={cn("no-scrollbar fade-r items-center gap-1.5 overflow-x-auto pb-0.5", availableMarkets.length > 0 ? "flex" : "hidden")}>
+                        <div className={cn("no-scrollbar fade-r items-center gap-1.5 overflow-x-auto pb-0.5", availableMarkets.length > 0 ? "flex" : "hidden")} role="tablist" aria-label="Filter fixtures by market">
                             {availableMarkets.map((m) => (
                                 <button
                                     key={m.id}
+                                    role="tab"
+                                    aria-selected={activeMarket === m.id}
                                     onClick={() => {
                                         haptics.light();
                                         setActiveMarket(m.id as any);
                                     }}
                                     className={cn(
-                                        "whitespace-nowrap rounded-full border px-3 py-1.5 text-[10px] font-black uppercase tracking-wider transition-all",
+                                        "whitespace-nowrap rounded-lg px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider transition-all",
                                         activeMarket === m.id
-                                            ? "brand-gradient border-transparent text-white shadow-lg shadow-primary/25"
-                                            : "border-border/50 bg-card/40 text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                                            ? "bg-card text-foreground shadow-sm ring-1 ring-border/70"
+                                            : "text-muted-foreground hover:bg-muted/40 hover:text-foreground"
                                     )}
                                 >
                                     {m.label}
