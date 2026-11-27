@@ -385,133 +385,213 @@ export const UDL_TEAMS: Record<string, UDLTeamRating> = {
  * - Defensive resilience (e.g. low-scoring probability for Mining, Geology, Cyber Security)
  * - Bookmaker margin (~10%)
  */
+// ---------------------------------------------------------------------------
+// Short-format odds engine
+// ---------------------------------------------------------------------------
+// UDL fixtures run 10-15 minutes, not 90. Far fewer goals are scored and draws
+// are much more common, so every price below is derived from a Poisson goal
+// model calibrated for that short format instead of a full-length match.
+const UDL_MATCH_GOALS = 1.7        // average goals in one 10-15 minute match
+const GOAL_GRID = 8                // scorelines 0..7 per side are enumerated
+const BOOK_MARGIN = 0.08           // 8% overround baked into every price
+const MIN_ODDS = 1.05
+const MAX_ODDS = 15
+
+function factorial(n: number): number {
+    let result = 1
+    for (let i = 2; i <= n; i++) result *= i
+    return result
+}
+
+function poissonGrid(mean: number): number[] {
+    const grid = Array.from({ length: GOAL_GRID }, (_, goals) =>
+        (Math.exp(-mean) * Math.pow(mean, goals)) / factorial(goals)
+    )
+    const total = grid.reduce((sum, probability) => sum + probability, 0)
+    return grid.map(probability => probability / total)
+}
+
+/** Turns a 0-1 probability into a priced odd with the house margin applied. */
+function price(probability: number): number {
+    if (!(probability > 0)) return MAX_ODDS
+    return Math.max(MIN_ODDS, Math.min(MAX_ODDS, +((1 - BOOK_MARGIN) / probability).toFixed(2)))
+}
+
+/**
+ * Calculates fair calibrated odds based on team ratings and last-semester performance.
+ * Incorporates:
+ * - A short-match goal expectancy (10-15 minute fixtures, low scoring, draws common)
+ * - Rating difference (Elo/logistic supremacy) compressed for the short format
+ * - Consistent Poisson pricing for every derivative market
+ * - Bookmaker margin (~8%)
+ */
 export function calculateMatchOdds(teamAId: string, teamBId: string) {
     const teamA = UDL_TEAMS[teamAId] || { overallRating: 75, defense: 75, attack: 75, name: teamAId };
     const teamB = UDL_TEAMS[teamBId] || { overallRating: 75, defense: 75, attack: 75, name: teamBId };
 
-    const ratingDiff = teamA.overallRating - teamB.overallRating;
+    const ratingDiff = teamA.overallRating - teamB.overallRating
 
-    // Base win probabilities before draw adjustment
-    // Standard logistic function scaled for 0-100 rating
-    const pA_raw = 1 / (1 + Math.pow(10, -ratingDiff / 35));
-    const pB_raw = 1 - pA_raw;
+    // A short match gives the stronger side less time to impose itself, so the
+    // ratings gap is compressed (÷45) instead of a full match's ÷32.
+    const supremacy = Math.pow(10, ratingDiff / 45)
+    const attackEdge = ((teamA.attack + teamB.attack) - (teamA.defense + teamB.defense)) / 400
+    const totalGoals = Math.min(2.2, Math.max(1.25, UDL_MATCH_GOALS * (1 + attackEdge)))
+    const lambdaA = (totalGoals * supremacy) / (1 + supremacy)
+    const lambdaB = totalGoals / (1 + supremacy)
 
-    // Draw probability in campus football (~25% to 30%, higher when defense is high)
-    const combinedDef = (teamA.defense + teamB.defense) / 2;
-    const baseDrawProb = 0.25 + (combinedDef - 70) * 0.002;
-    // Compress draw if there's a huge rating mismatch
-    const drawProb = Math.max(0.12, Math.min(0.32, baseDrawProb - Math.abs(ratingDiff) * 0.005));
+    const goalsA = poissonGrid(lambdaA)
+    const goalsB = poissonGrid(lambdaB)
 
-    // Distribute remaining probability proportionally to A and B
-    const remainingProb = 1 - drawProb;
-    const probA = pA_raw * remainingProb;
-    const probB = pB_raw * remainingProb;
+    let probA = 0
+    let probDraw = 0
+    let probB = 0
+    let aByTwoPlus = 0
+    let aByOne = 0
+    let bByTwoPlus = 0
+    let bByOne = 0
+    const totalGoalsDist = Array.from({ length: GOAL_GRID * 2 - 1 }, () => 0)
 
-    // 10% Bookmaker house margin
-    const margin = 1.10;
-    const rawOddA = (1 / probA) * (1 / margin);
-    const rawOddD = (1 / drawProb) * (1 / margin);
-    const rawOddB = (1 / probB) * (1 / margin);
+    for (let a = 0; a < GOAL_GRID; a++) {
+        for (let b = 0; b < GOAL_GRID; b++) {
+            const probability = (goalsA[a] ?? 0) * (goalsB[b] ?? 0)
+            totalGoalsDist[a + b] += probability
+            if (a > b) probA += probability
+            else if (a === b) probDraw += probability
+            else probB += probability
+            if (a - b >= 2) aByTwoPlus += probability
+            else if (a - b === 1) aByOne += probability
+            if (b - a >= 2) bByTwoPlus += probability
+            else if (b - a === 1) bByOne += probability
+        }
+    }
 
-    const baseA = Math.max(1.15, Math.min(15.0, +rawOddA.toFixed(2)));
-    const baseD = Math.max(2.50, Math.min(6.50, +rawOddD.toFixed(2)));
-    const baseB = Math.max(1.15, Math.min(15.0, +rawOddB.toFixed(2)));
+    const probabilityOver = (line: number) =>
+        totalGoalsDist.reduce((sum, probability, goals) => (goals > line ? sum + probability : sum), 0)
 
-    // Double Chance
-    const dc1X = +(1 / (1 / baseA + 1 / baseD) * 0.92).toFixed(2);
-    const dc12 = +(1 / (1 / baseA + 1 / baseB) * 0.92).toFixed(2);
-    const dcX2 = +(1 / (1 / baseD + 1 / baseB) * 0.92).toFixed(2);
+    const overUnder = (line: number) => {
+        const over = probabilityOver(line)
+        return { over: price(over), under: price(1 - over) }
+    }
 
-    // Draw No Bet
-    const dnbA = +(baseA * (1 - 1 / baseD)).toFixed(2);
-    const dnbB = +(baseB * (1 - 1 / baseD)).toFixed(2);
+    // Half-time/full-time is simulated as two independent halves, keeping the
+    // combos consistent with the short match length.
+    const firstHalfA = poissonGrid(lambdaA / 2)
+    const firstHalfB = poissonGrid(lambdaB / 2)
+    const htFtProbability: Record<string, number> = {}
+    let htFtTotal = 0
+    for (let htA = 0; htA < GOAL_GRID; htA++) {
+        for (let htB = 0; htB < GOAL_GRID; htB++) {
+            for (let shA = 0; shA < GOAL_GRID; shA++) {
+                for (let shB = 0; shB < GOAL_GRID; shB++) {
+                    const probability = (firstHalfA[htA] ?? 0) * (firstHalfB[htB] ?? 0) * (firstHalfA[shA] ?? 0) * (firstHalfB[shB] ?? 0)
+                    const ht = htA > htB ? "1" : htA === htB ? "X" : "2"
+                    const ftA = htA + shA
+                    const ftB = htB + shB
+                    const ft = ftA > ftB ? "1" : ftA === ftB ? "X" : "2"
+                    const combo = `${ht}/${ft}`
+                    htFtProbability[combo] = (htFtProbability[combo] || 0) + probability
+                    htFtTotal += probability
+                }
+            }
+        }
+    }
 
-    // Over/Under calibrated by combined attack vs combined defense
-    const expectedGoals = ((teamA.attack + teamB.attack) / 2 - (teamA.defense + teamB.defense) / 2) * 0.06 + 2.2;
-    const isDefensiveMatch = expectedGoals < 2.0;
+    const htFt = ["1/1", "X/1", "2/1", "1/X", "X/X", "2/X", "1/2", "X/2", "2/2"].reduce(
+        (market, combo) => {
+            market[combo] = price((htFtProbability[combo] || 0) / htFtTotal)
+            return market
+        },
+        {} as Record<string, number>
+    )
 
-    const over25 = isDefensiveMatch ? 2.25 : 1.85;
-    const under25 = isDefensiveMatch ? 1.60 : 1.95;
+    const p0A = goalsA[0] ?? 0
+    const p1A = goalsA[1] ?? 0
+    const p0B = goalsB[0] ?? 0
+    const p1B = goalsB[1] ?? 0
+    const bothScore = (1 - p0A) * (1 - p0B)
+    const noGoal = p0A * p0B
+    const evenTotal = totalGoalsDist.reduce(
+        (sum, probability, goals) => (goals % 2 === 0 ? sum + probability : sum),
+        0
+    )
 
-    const bttsYes = isDefensiveMatch ? 2.10 : 1.75;
-    const bttsNo = isDefensiveMatch ? 1.68 : 2.00;
+    const line05 = overUnder(0.5)
+    const line15 = overUnder(1.5)
+    const line25 = overUnder(2.5)
+    const line35 = overUnder(3.5)
+
+    const resultMarket = {
+        [teamA.name]: price(probA),
+        "Draw": price(probDraw),
+        [teamB.name]: price(probB)
+    }
 
     return {
         teamA,
         teamB,
-        main: {
-            [teamA.name]: baseA,
-            "Draw": baseD,
-            [teamB.name]: baseB
-        },
+        main: resultMarket,
         extended: {
-            "Match Result (1X2)": {
-                [teamA.name]: baseA,
-                "Draw": baseD,
-                [teamB.name]: baseB
-            },
+            "Match Result (1X2)": { ...resultMarket },
             "Double Chance": {
-                "1X": Math.max(1.05, dc1X),
-                "12": Math.max(1.05, dc12),
-                "X2": Math.max(1.05, dcX2)
+                "1X": price(probA + probDraw),
+                "12": price(probA + probB),
+                "X2": price(probDraw + probB)
             },
             "Both Teams to Score": {
-                "Yes": bttsYes,
-                "No": bttsNo
+                "Yes": price(bothScore),
+                "No": price(1 - bothScore)
             },
             "Draw No Bet": {
-                [teamA.name]: Math.max(1.10, dnbA),
-                [teamB.name]: Math.max(1.10, dnbB)
+                [teamA.name]: price(probA / (probA + probB)),
+                [teamB.name]: price(probB / (probA + probB))
             },
             "Over/Under 0.5 Goals": {
-                "Over 0.5": 1.08,
-                "Under 0.5": 6.50
+                "Over 0.5": line05.over,
+                "Under 0.5": line05.under
             },
             "Over/Under 1.5 Goals": {
-                "Over 1.5": isDefensiveMatch ? 1.45 : 1.30,
-                "Under 1.5": isDefensiveMatch ? 2.60 : 3.20
+                "Over 1.5": line15.over,
+                "Under 1.5": line15.under
             },
             "Over/Under 2.5 Goals": {
-                "Over 2.5": over25,
-                "Under 2.5": under25
+                "Over 2.5": line25.over,
+                "Under 2.5": line25.under
             },
             "Over/Under 3.5 Goals": {
-                "Over 3.5": isDefensiveMatch ? 3.65 : 3.00,
-                "Under 3.5": isDefensiveMatch ? 1.25 : 1.35
+                "Over 3.5": line35.over,
+                "Under 3.5": line35.under
             },
-            "Handicap Betting": {
-                [`${teamA.name} (-1)`]: +(baseA * 1.85).toFixed(2),
-                "Handicap Draw (-1)": 3.60,
-                [`${teamB.name} (+1)`]: +(baseB * 0.65).toFixed(2)
-            },
-            "Half-Time / Full-Time": {
-                "1/1": +(baseA * 1.5).toFixed(2),
-                "X/1": +(baseA * 2.3).toFixed(2),
-                "2/1": 25.0,
-                "1/X": 14.0,
-                "X/X": isDefensiveMatch ? 4.10 : 4.80,
-                "2/X": 14.0,
-                "1/2": 28.0,
-                "X/2": +(baseB * 2.3).toFixed(2),
-                "2/2": +(baseB * 1.5).toFixed(2)
-            },
+            // The favourite always gives the goal. Asking the weaker side to
+            // win by two produced meaningless 15.00 prices.
+            "Handicap Betting": ratingDiff >= 0
+                ? {
+                    [`${teamA.name} (-1)`]: price(aByTwoPlus),
+                    "Handicap Draw (-1)": price(aByOne),
+                    [`${teamB.name} (+1)`]: price(probDraw + probB)
+                }
+                : {
+                    [`${teamB.name} (-1)`]: price(bByTwoPlus),
+                    "Handicap Draw (-1)": price(bByOne),
+                    [`${teamA.name} (+1)`]: price(probDraw + probA)
+                },
+            "Half-Time / Full-Time": htFt,
             "Clean Sheet": {
-                [`${teamA.name} Clean Sheet`]: +(baseB * 0.82).toFixed(2),
-                [`${teamB.name} Clean Sheet`]: +(baseA * 0.82).toFixed(2)
+                [`${teamA.name} Clean Sheet`]: price(p0B),
+                [`${teamB.name} Clean Sheet`]: price(p0A)
             },
             "Team Over/Under Goals": {
-                [`${teamA.name} Over 0.5`]: +(1 / (probA + 0.3) * 0.95).toFixed(2),
-                [`${teamA.name} Over 1.5`]: +(baseA * 1.15).toFixed(2),
-                [`${teamB.name} Over 0.5`]: +(1 / (probB + 0.3) * 0.95).toFixed(2),
-                [`${teamB.name} Over 1.5`]: +(baseB * 1.15).toFixed(2)
+                [`${teamA.name} Over 0.5`]: price(1 - p0A),
+                [`${teamA.name} Over 1.5`]: price(1 - p0A - p1A),
+                [`${teamB.name} Over 0.5`]: price(1 - p0B),
+                [`${teamB.name} Over 1.5`]: price(1 - p0B - p1B)
             },
             "Odd / Even Goals": {
-                "Odd": 1.90,
-                "Even": 1.85
+                "Odd": price(1 - evenTotal),
+                "Even": price(evenTotal)
             },
             "No Goal": {
-                "0-0": isDefensiveMatch ? 5.50 : 7.50,
-                "Any Goal": 1.08
+                "0-0": price(noGoal),
+                "Any Goal": price(1 - noGoal)
             }
         }
     };

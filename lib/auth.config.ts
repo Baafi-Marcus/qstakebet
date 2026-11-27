@@ -27,6 +27,7 @@ export const authConfig = {
             const isAccountPage = nextUrl.nextUrl.pathname.startsWith("/account")
             const isAdminPage = nextUrl.nextUrl.pathname.startsWith("/admin")
             const isFantasyPage = nextUrl.nextUrl.pathname.startsWith("/fantasy")
+            const isChatPage = nextUrl.nextUrl.pathname.startsWith("/chat")
 
             // Redirect logged-in users away from auth pages
             if (isAuthPage && isLoggedIn) {
@@ -40,6 +41,12 @@ export const authConfig = {
 
             // Protect fantasy pages (require auth)
             if (isFantasyPage && !isLoggedIn) {
+                return false // Redirect to login
+            }
+
+            // Protect chat pages (require auth). Handling this in middleware avoids the
+            // blank shell rendered when a page-level redirect target is unreachable.
+            if (isChatPage && !isLoggedIn) {
                 return false // Redirect to login
             }
 
