@@ -38,8 +38,12 @@ export default function LoginPage() {
                 return
             }
 
-            // Redirect to home page with a full refresh to ensure session is recognized
-            window.location.href = "/"
+            // Return to the page that asked for sign-in, falling back to home.
+            // Only same-app relative paths are honoured.
+            const callbackUrl = new URLSearchParams(window.location.search).get("callbackUrl")
+            window.location.href = callbackUrl?.startsWith("/") && !callbackUrl.startsWith("//")
+                ? callbackUrl
+                : "/"
         } catch (err) {
             console.error("Sign-in exception:", err)
             setError(

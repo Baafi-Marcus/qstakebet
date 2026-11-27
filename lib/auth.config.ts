@@ -1,6 +1,9 @@
 import type { NextAuthConfig } from "next-auth"
 
 export const authConfig = {
+    // Derive the auth origin from the incoming request instead of a fixed
+    // AUTH_URL, so sign-in redirects never point at a different port/app.
+    trustHost: true,
     pages: {
         signIn: "/auth/login",
     },
