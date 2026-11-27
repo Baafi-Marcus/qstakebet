@@ -4,12 +4,11 @@ import { useState, useEffect } from "react"
 import {
     Wallet as WalletIcon,
     ArrowUpRight,
-    ArrowDownLeft,
     Clock,
     Loader2,
-    CheckCircle2,
     CreditCard,
-    ArrowLeft
+    ArrowLeft,
+    Trophy
 } from "lucide-react"
 import { getUserWalletDetails } from "@/lib/user-actions"
 import Link from "next/link"
@@ -27,139 +26,132 @@ export default function WalletPage() {
     }, [])
 
     if (loading) return (
-        <div className="flex items-center justify-center min-h-[400px]">
-            <Loader2 className="h-6 w-6 text-purple-500 animate-spin" />
+        <div className="flex min-h-[400px] items-center justify-center">
+            <Loader2 className="h-6 w-6 animate-spin text-primary" />
         </div>
     )
 
-    if (!data) return <div className="p-8 text-center text-slate-500">Failed to load wallet.</div>
+    if (!data) return <div className="p-8 text-center text-muted-foreground">Failed to load wallet.</div>
 
     const { wallet, transactions } = data
 
     return (
-        <div className="max-w-4xl mx-auto py-4">
-            {/* Header with Back Button */}
-            <div className="flex items-center gap-4 mb-8">
-                <Link href="/account" className="p-2 hover:bg-white/5 rounded-full text-slate-400 transition-all">
-                    <ArrowLeft className="h-6 w-6" />
+        <div className="mx-auto max-w-4xl space-y-6 py-2">
+            {/* Header */}
+            <div className="flex items-center gap-3">
+                <Link
+                    href="/account"
+                    aria-label="Back to account"
+                    className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border/60 bg-card/50 text-muted-foreground transition-colors hover:text-foreground"
+                >
+                    <ArrowLeft className="h-5 w-5" />
                 </Link>
-                <div>
-                    <h2 className="text-3xl font-black mb-1">My Wallet</h2>
-                    <p className="text-slate-400 font-medium">Manage funds and track transactions</p>
+                <div className="min-w-0">
+                    <p className="text-[10px] font-black uppercase tracking-[0.2em] brand-text">Account</p>
+                    <h1 className="font-russo text-2xl uppercase leading-tight tracking-tight text-foreground md:text-3xl">My Wallet</h1>
+                    <p className="text-xs text-muted-foreground md:text-sm">Manage funds and track transactions</p>
                 </div>
             </div>
 
-            {/* Balance Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
-                {/* Bonus Balance */}
-                <div className="bg-slate-900/50 border border-white/5 rounded-[2.5rem] p-8 space-y-4 flex flex-col justify-center">
-                    <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                            <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Bonus Balance</p>
-                            <span className="text-[8px] bg-amber-500/10 text-amber-500 px-1.5 py-0.5 rounded font-black uppercase tracking-widest">Non-Withdrawable</span>
-                        </div>
-                        <p className="text-3xl font-black text-white tracking-tighter">GHS {wallet.bonusBalance.toFixed(2)}</p>
+            {/* Balance cards */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="surface-card rounded-2xl p-5">
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                        <span className="grid h-9 w-9 place-items-center rounded-xl bg-amber-500/10 text-amber-500">
+                            <WalletIcon className="h-4.5 w-4.5" />
+                        </span>
+                        <span className="rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[8px] font-black uppercase tracking-widest text-amber-600 dark:text-amber-400">
+                            Non-Withdrawable
+                        </span>
                     </div>
-                    <p className="text-[9px] text-slate-500 font-medium leading-relaxed uppercase tracking-widest">Wager bonus funds to convert to cash</p>
+                    <p className="text-[10px] font-black uppercase tracking-[0.18em] text-muted-foreground">Bonus Balance</p>
+                    <p className="tabular mt-1 text-3xl font-black tracking-tight text-foreground">
+                        GHS {wallet.bonusBalance.toFixed(2)}
+                    </p>
+                    <p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
+                        Wager bonus funds to convert to cash
+                    </p>
                 </div>
 
-                {/* Locked Balance */}
-                <div className="bg-slate-900/50 border border-white/5 rounded-[2.5rem] p-8 space-y-4 flex flex-col justify-center">
-                    <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                            <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Locked Balance</p>
-                            <Clock className="h-3 w-3 text-amber-500" />
-                        </div>
-                        <p className="text-3xl font-black text-white tracking-tighter">GHS {wallet.lockedBalance.toFixed(2)}</p>
+                <div className="surface-card rounded-2xl p-5">
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                        <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary/10 text-primary">
+                            <Clock className="h-4.5 w-4.5" />
+                        </span>
                     </div>
-                    <p className="text-[9px] text-slate-500 font-medium leading-relaxed uppercase tracking-widest">Funds pending withdrawal or turnover</p>
+                    <p className="text-[10px] font-black uppercase tracking-[0.18em] text-muted-foreground">Locked Balance</p>
+                    <p className="tabular mt-1 text-3xl font-black tracking-tight text-foreground">
+                        GHS {wallet.lockedBalance.toFixed(2)}
+                    </p>
+                    <p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
+                        Funds pending withdrawal or turnover
+                    </p>
                 </div>
             </div>
 
-            {/* Transaction Ledger */}
-            <div className="space-y-8">
-                <div className="flex items-center justify-between">
-                    <h3 className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] flex items-center gap-2">
-                        <Clock className="h-3 w-3" />
-                        Recent Transactions
-                    </h3>
+            {/* Ledger */}
+            <section className="overflow-hidden rounded-2xl border border-border/60 bg-card/40">
+                <div className="flex items-center justify-between border-b border-border/50 px-4 py-3">
+                    <h2 className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
+                        <Clock className="h-3.5 w-3.5" /> Recent Transactions
+                    </h2>
+                    <span className="tabular text-[10px] font-black text-muted-foreground/70">{transactions.length}</span>
                 </div>
 
                 {transactions.length > 0 ? (
-                    <div className="divide-y divide-white/5">
-                        {transactions.map((txn: any) => (
-                            <div key={txn.id} className="py-6 flex items-center justify-between group">
-                                <div className="flex items-center gap-4">
-                                    <div className={cn(
-                                        "h-10 w-10 rounded-xl flex items-center justify-center transition-colors",
-                                        txn.type === 'deposit' || txn.type === 'bet_payout' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'
-                                    )}>
-                                        {txn.type === 'deposit' ? <ArrowUpRight className="h-5 w-5" /> :
-                                            txn.type === 'bet_payout' ? <Trophy className="h-4 w-4" /> :
-                                                <CreditCard className="h-4 w-4" />}
-                                    </div>
-                                    <div>
-                                        <div className="flex items-center gap-2">
-                                            <p className="text-sm font-bold text-slate-200 capitalize">{txn.type.replace('_', ' ')}</p>
-                                            <span className={cn(
-                                                "text-[8px] font-black uppercase px-1.5 py-0.5 rounded border",
-                                                txn.paymentStatus === 'completed' ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' :
-                                                    txn.paymentStatus === 'pending' ? 'bg-amber-500/10 text-amber-500 border-amber-500/20 animate-pulse' :
-                                                        'bg-red-500/10 text-red-500 border-red-500/20'
-                                            )}>
-                                                {txn.paymentStatus || 'Pending'}
-                                            </span>
+                    <div className="divide-y divide-border/50">
+                        {transactions.map((txn: any) => {
+                            const isCredit = txn.type === 'deposit' || txn.type === 'bet_payout'
+                            return (
+                                <div key={txn.id} className="flex items-center justify-between gap-3 px-4 py-3.5">
+                                    <div className="flex min-w-0 items-center gap-3">
+                                        <div className={cn(
+                                            "grid h-9 w-9 shrink-0 place-items-center rounded-xl",
+                                            isCredit ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500'
+                                        )}>
+                                            {txn.type === 'deposit' ? <ArrowUpRight className="h-4 w-4" /> :
+                                                txn.type === 'bet_payout' ? <Trophy className="h-4 w-4" /> :
+                                                    <CreditCard className="h-4 w-4" />}
                                         </div>
-                                        <p className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">
-                                            {new Date(txn.createdAt).toLocaleDateString('en-GB')} • Ref: {txn.id.slice(-6).toUpperCase()}
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-2">
+                                                <p className="truncate text-sm font-bold capitalize text-foreground">{txn.type.replace('_', ' ')}</p>
+                                                <span className={cn(
+                                                    "shrink-0 rounded border px-1.5 py-0.5 text-[8px] font-black uppercase",
+                                                    txn.paymentStatus === 'completed' ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' :
+                                                        txn.paymentStatus === 'pending' ? 'border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400' :
+                                                            'border-red-500/20 bg-red-500/10 text-red-500'
+                                                )}>
+                                                    {txn.paymentStatus || 'Pending'}
+                                                </span>
+                                            </div>
+                                            <p className="mt-0.5 truncate text-[10px] font-bold uppercase tracking-tight text-muted-foreground/70">
+                                                {new Date(txn.createdAt).toLocaleDateString('en-GB')} • Ref: {txn.id.slice(-6).toUpperCase()}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div className="shrink-0 text-right">
+                                        <p className={cn(
+                                            "tabular text-sm font-black",
+                                            isCredit ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'
+                                        )}>
+                                            {isCredit ? '+' : '-'} GHS {txn.amount.toFixed(2)}
+                                        </p>
+                                        <p className="tabular text-[10px] font-bold uppercase tracking-tighter text-muted-foreground/70">
+                                            Bal: {txn.balanceAfter.toFixed(2)}
                                         </p>
                                     </div>
                                 </div>
-                                <div className="text-right">
-                                    <p className={cn(
-                                        "text-sm font-black",
-                                        txn.type === 'deposit' || txn.type === 'bet_payout' ? 'text-emerald-400' : 'text-slate-200'
-                                    )}>
-                                        {txn.type === 'deposit' || txn.type === 'bet_payout' ? '+' : '-'} GHS {txn.amount.toFixed(2)}
-                                    </p>
-                                    <p className="text-[10px] font-bold text-slate-600 uppercase tracking-tighter">
-                                        Bal: {txn.balanceAfter.toFixed(2)}
-                                    </p>
-                                </div>
-                            </div>
-                        ))}
+                            )
+                        })}
                     </div>
                 ) : (
-                    <div className="py-16 text-center bg-slate-900/10 rounded-3xl border border-dashed border-white/5">
-                        <WalletIcon className="h-10 w-10 text-slate-800 mx-auto mb-4" />
-                        <p className="text-slate-500 font-bold uppercase text-[10px] tracking-widest">No transaction history available.</p>
+                    <div className="py-14 text-center">
+                        <WalletIcon className="mx-auto mb-3 h-8 w-8 text-muted-foreground/40" />
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">No transaction history available.</p>
                     </div>
                 )}
-            </div>
+            </section>
         </div>
-    )
-}
-
-function Trophy({ className }: { className?: string }) {
-    return (
-        <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className={className}
-        >
-            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
-            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
-            <path d="M4 22h16" />
-            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
-            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
-            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
-        </svg>
     )
 }

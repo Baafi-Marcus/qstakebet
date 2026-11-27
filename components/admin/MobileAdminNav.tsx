@@ -18,7 +18,7 @@ export function MobileAdminNav() {
                     className={cn(
                         "shrink-0 flex items-center gap-2 px-4 py-2 rounded-full text-[10px] font-black uppercase tracking-widest transition-all",
                         pathname === "/admin/settings"
-                            ? "bg-primary text-slate-950 shadow-lg shadow-primary/20"
+                            ? "brand-gradient text-white shadow-lg shadow-primary/25"
                             : "text-muted-foreground bg-muted/50 border border-border/50"
                     )}
                 >
@@ -34,7 +34,7 @@ export function MobileAdminNav() {
                             className={cn(
                                 "shrink-0 flex items-center gap-2 px-4 py-2 rounded-full text-[10px] font-black uppercase tracking-widest transition-all",
                                 active
-                                    ? "bg-primary text-slate-950 shadow-lg shadow-primary/20"
+                                    ? "brand-gradient text-white shadow-lg shadow-primary/25"
                                     : "text-muted-foreground bg-muted/50 border border-border/50"
                             )}
                         >

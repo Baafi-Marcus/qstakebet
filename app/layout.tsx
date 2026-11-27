@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Outfit, Russo_One } from "next/font/google";
 import Script from "next/script";
 import { cn } from "@/lib/utils";
@@ -27,13 +27,6 @@ export const metadata: Metadata = {
   title: "QSTAKEbet - NSMQ Fantasy Platform",
   description: "Free NSMQ fantasy game - draft your school squad, earn points every matchday and climb the leaderboard",
   manifest: "/manifest.json",
-  themeColor: "#0f1115",
-  viewport: {
-    width: "device-width",
-    initialScale: 1,
-    maximumScale: 1,
-    userScalable: false,
-  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
@@ -43,6 +36,14 @@ export const metadata: Metadata = {
     icon: "/icon.png",
     apple: "/icon.png",
   },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  themeColor: "#0f1115",
 };
 
 export default function RootLayout({
@@ -59,7 +60,7 @@ export default function RootLayout({
       </head>
       <body
         className={cn(
-          "min-h-screen bg-background font-sans antialiased pb-16 lg:pb-0",
+          "min-h-screen bg-background font-sans antialiased",
           inter.variable,
           outfit.variable,
           russo.variable

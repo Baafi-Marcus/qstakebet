@@ -74,13 +74,13 @@ export default async function QuarterFinalPage() {
     const isLocked = userPrediction?.isLocked || isDeadlinePassed;
 
     return (
-        <div className="min-h-screen bg-slate-950 pb-24">
-            <div className="max-w-3xl mx-auto px-4 py-8">
+        <div className="min-h-screen bg-background pb-8">
+            <div className="mx-auto max-w-3xl px-4 py-6 md:py-8">
                 <div className="mb-8">
-                    <h1 className="text-3xl font-black tracking-tight text-white flex items-center gap-3">
+                    <h1 className="flex items-center gap-3 font-russo text-2xl uppercase tracking-tight text-foreground md:text-3xl">
                         Quarter-Final Predictor
                     </h1>
-                    <p className="text-slate-400 mt-2 text-sm">
+                    <p className="text-muted-foreground mt-2 text-sm">
                         Predict the winner of each contest. Use your Wildcard on one contest for a +30 bonus and choose one Master Pick school for another +30.
                     </p>
                 </div>

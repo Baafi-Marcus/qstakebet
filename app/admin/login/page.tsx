@@ -46,15 +46,14 @@ export default function AdminLoginPage() {
 
             <div className="w-full max-w-[420px] relative z-10">
                 <div className="text-center mb-10">
-                    <div className="inline-flex items-center justify-center w-20 h-20 rounded-[2.5rem] bg-muted border border-border/50 mb-6 shadow-2xl relative overflow-hidden group">
-                        <div className="absolute inset-0 bg-primary/20 opacity-0 group-hover:opacity-100 transition-opacity" />
-                        <ShieldAlert className="h-10 w-10 text-primary relative z-10" />
+                    <div className="brand-gradient relative mb-6 inline-flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl text-white shadow-lg shadow-primary/25">
+                        <ShieldAlert className="h-8 w-8" />
                     </div>
-                    <h1 className="text-4xl font-black text-foreground uppercase tracking-tighter mb-2">Command Center</h1>
+                    <h1 className="mb-2 font-russo text-3xl uppercase tracking-tight text-foreground">Command Center</h1>
                     <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.3em]">Restricted Administrative Access Only</p>
                 </div>
 
-                <div className="bg-card font-bold border border-border rounded-[3rem] p-10 shadow-2xl">
+                <div className="rounded-3xl border border-border/60 bg-card/60 p-6 font-bold shadow-xl md:p-8">
                     <form onSubmit={handleSubmit} className="space-y-6">
                         <div className="space-y-2">
                             <label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest ml-4">Registry Phone</label>
@@ -63,7 +62,7 @@ export default function AdminLoginPage() {
                                 <input
                                     type="text"
                                     required
-                                    className="w-full h-16 bg-background border border-border/50 rounded-3xl pl-16 pr-6 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-primary/50 transition-all text-sm font-mono"
+                                    className="h-14 w-full rounded-2xl border border-input bg-background/60 pl-14 pr-5 font-mono text-sm text-foreground transition-standard placeholder:text-muted-foreground/40 focus:border-primary/60 focus:outline-none focus:ring-2 focus:ring-primary/20"
                                     placeholder="024 000 0000"
                                     value={phone}
                                     onChange={(e) => setPhone(e.target.value)}
@@ -78,7 +77,7 @@ export default function AdminLoginPage() {
                                 <input
                                     type="password"
                                     required
-                                    className="w-full h-16 bg-background border border-border/50 rounded-3xl pl-16 pr-6 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-primary/50 transition-all text-sm"
+                                    className="h-14 w-full rounded-2xl border border-input bg-background/60 pl-14 pr-5 text-sm text-foreground transition-standard placeholder:text-muted-foreground/40 focus:border-primary/60 focus:outline-none focus:ring-2 focus:ring-primary/20"
                                     placeholder="••••••••"
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
@@ -94,7 +93,7 @@ export default function AdminLoginPage() {
 
                         <button
                             disabled={loading}
-                            className="w-full h-16 bg-primary text-slate-950 rounded-3xl font-black uppercase tracking-widest flex items-center justify-center gap-3 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50 disabled:scale-100 shadow-xl shadow-primary/20"
+                            className="brand-gradient flex h-14 w-full items-center justify-center gap-3 rounded-2xl font-black uppercase tracking-widest text-white shadow-lg shadow-primary/25 transition-standard hover:-translate-y-0.5 active:scale-[0.99] disabled:translate-y-0 disabled:opacity-50"
                         >
                             {loading ? (
                                 <Loader2 className="h-6 w-6 animate-spin" />

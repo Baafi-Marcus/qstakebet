@@ -38,7 +38,7 @@ export function AdminSidebar() {
                                 className={cn(
                                     "flex items-center gap-4 px-4 py-3 rounded-2xl text-xs font-black uppercase tracking-widest transition-all",
                                     pathname === item.href
-                                        ? "bg-primary text-slate-950 shadow-lg shadow-primary/20"
+                                        ? "brand-gradient text-white shadow-lg shadow-primary/25"
                                         : "text-muted-foreground hover:text-foreground hover:bg-accent"
                                 )}
                             >
@@ -59,7 +59,7 @@ export function AdminSidebar() {
                                 className={cn(
                                     "flex items-center gap-4 px-4 py-3 rounded-2xl text-xs font-black uppercase tracking-widest transition-all",
                                     pathname === item.href
-                                        ? "bg-primary text-slate-950 shadow-lg shadow-primary/20"
+                                        ? "brand-gradient text-white shadow-lg shadow-primary/25"
                                         : "text-muted-foreground hover:text-foreground hover:bg-accent"
                                 )}
                             >

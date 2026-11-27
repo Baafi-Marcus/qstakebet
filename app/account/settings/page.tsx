@@ -117,14 +117,14 @@ export default function SettingsPage() {
     }
 
     return (
-        <div className="space-y-10 pb-20">
+        <div className="space-y-6">
             {/* Header */}
             <div className="flex items-center gap-4">
                 <Link href="/account/profile" className="p-2 hover:bg-accent hover:text-foreground rounded-full text-muted-foreground transition-standard">
                     <ArrowLeft className="h-6 w-6" />
                 </Link>
                 <div>
-                    <h2 className="text-3xl font-black mb-1">Account Settings</h2>
+                    <h2 className="mb-1 font-russo text-2xl uppercase tracking-tight md:text-3xl">Account Settings</h2>
                     <p className="text-muted-foreground font-medium">Manage your account details</p>
                 </div>
             </div>

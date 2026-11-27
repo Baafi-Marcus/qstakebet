@@ -67,18 +67,18 @@ export default function ForgotPasswordPage() {
                 <div className="text-center mb-8">
                     <div className="flex items-center justify-center gap-3 mb-2">
                         <Image src="/logo.svg" alt="QSTAKEbet Logo" width={48} height={48} className="animate-bounce-slow" />
-                        <h1 className="text-4xl font-black text-foreground italic tracking-tighter">
-                            QSTAKE<span className="text-foreground">bet</span>
+                        <h1 className="font-russo text-3xl uppercase tracking-tight text-foreground">
+                            QSTAKE<span className="brand-text">bet</span>
                         </h1>
                     </div>
                     <p className="text-muted-foreground">Security & Account Recovery</p>
                 </div>
 
                 {/* Reset Card */}
-                <div className="bg-card/40 backdrop-blur-xl rounded-3xl p-8 shadow-xl">
+                <div className="rounded-3xl border border-border/60 bg-card/60 p-6 shadow-xl md:p-8">
                     <div className="flex items-center gap-3 mb-6">
-                        <div className="p-3 bg-primary/10 rounded-xl">
-                            <KeyRound className="h-6 w-6 text-primary" />
+                        <div className="brand-gradient grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white shadow-lg shadow-primary/25">
+                            <KeyRound className="h-6 w-6 text-white" />
                         </div>
                         <h2 className="text-2xl font-bold text-foreground">Reset Password</h2>
                     </div>
@@ -132,7 +132,7 @@ export default function ForgotPasswordPage() {
                                 <button
                                     type="submit"
                                     disabled={loading}
-                                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold py-3 px-6 rounded-xl transition-standard hover:-translate-y-0.5 shadow-lg shadow-primary/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="brand-gradient w-full rounded-xl px-6 py-3 font-bold text-white shadow-lg shadow-primary/25 transition-standard hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     {loading ? "Updating password..." : "Reset Password"}
                                 </button>

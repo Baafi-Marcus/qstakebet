@@ -52,7 +52,7 @@ export function AdBannerCarousel({ announcements }: AdBannerCarouselProps) {
 
     return (
         <div
-            className="w-full bg-background overflow-hidden border-b border-border relative group h-[140px] md:h-[220px]"
+            className="w-full bg-background overflow-hidden border-b border-border relative group h-[120px] sm:h-[160px] md:h-[200px]"
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
         >

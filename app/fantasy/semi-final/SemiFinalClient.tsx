@@ -181,27 +181,27 @@ export default function SemiFinalClient({
     }
 
     return (
-        <div className="space-y-6 text-white">
+        <div className="space-y-6 text-foreground">
             <div className="flex justify-end">
                 <button
                     onClick={() => setShowHowTo(true)}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800 text-slate-300 text-sm font-bold hover:bg-slate-700 hover:text-white transition-standard cursor-pointer"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-muted text-muted-foreground text-sm font-bold hover:bg-accent hover:text-foreground transition-standard cursor-pointer"
                 >
                     <Info className="w-4 h-4" /> How to Play
                 </button>
             </div>
 
             {isLocked ? (
-                <div className="bg-slate-900/80 border border-slate-700 p-4 rounded-xl flex items-start gap-3">
+                <div className="bg-card/60 border border-border/70 p-4 rounded-xl flex items-start gap-3">
                     <Lock className="w-5 h-5 text-amber-500 mt-0.5 shrink-0" />
                     <div>
-                        <h3 className="font-bold text-slate-200">Predictions Locked</h3>
-                        <p className="text-sm text-slate-400">The Semi-Final matches have started and your predictions are locked.</p>
+                        <h3 className="font-bold text-foreground/90">Predictions Locked</h3>
+                        <p className="text-sm text-muted-foreground">The Semi-Final matches have started and your predictions are locked.</p>
                     </div>
                 </div>
             ) : (
                 deadline && (
-                    <div className="bg-slate-900/60 border border-amber-500/30 p-4 rounded-2xl flex items-center gap-3">
+                    <div className="bg-card/50 border border-amber-500/30 p-4 rounded-2xl flex items-center gap-3">
                         <Clock className="w-5 h-5 text-amber-400" />
                         <span className="text-sm font-extrabold tracking-wide uppercase text-amber-300">
                             {timeLeft || "Loading deadline..."}
@@ -223,12 +223,12 @@ export default function SemiFinalClient({
                         <CheckCircle2 className="w-5 h-5 text-emerald-400 mt-0.5 shrink-0" />
                         <div>
                             <h3 className="font-bold text-emerald-400">Predictions Saved</h3>
-                            <p className="text-sm text-slate-400">You can edit your picks until the deadline — they lock automatically at kickoff.</p>
+                            <p className="text-sm text-muted-foreground">You can edit your picks until the deadline — they lock automatically at kickoff.</p>
                         </div>
                     </div>
                     <button
                         onClick={() => setIsEditing(true)}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black text-xs uppercase tracking-wider transition-standard hover:-translate-y-0.5 shrink-0 cursor-pointer"
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl brand-gradient text-white shadow-lg shadow-primary/25 font-black text-xs uppercase tracking-wider transition-standard hover:-translate-y-0.5 shrink-0 cursor-pointer"
                     >
                         <Pencil className="w-3.5 h-3.5" /> Edit Prediction
                     </button>
@@ -237,8 +237,8 @@ export default function SemiFinalClient({
 
             {/* Confidence remaining panel */}
             {isEditable && (
-                <div className="bg-slate-900/40 border border-slate-800 p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
-                    <span className="text-xs font-black tracking-widest text-slate-400 uppercase">Multipliers Remaining:</span>
+                <div className="bg-card/40 border border-border/60 p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <span className="text-xs font-black tracking-widest text-muted-foreground uppercase">Multipliers Remaining:</span>
                     <div className="flex gap-2">
                         {[1, 2, 3].map(c => {
                             const isUsed = usedConfidences.includes(c);
@@ -247,7 +247,7 @@ export default function SemiFinalClient({
                                     key={c} 
                                     className={`px-3 py-1.5 rounded-lg text-xs font-black border transition-all ${
                                         isUsed 
-                                            ? "bg-slate-800/40 text-slate-600 border-slate-900 line-through" 
+                                            ? "bg-muted/50 text-muted-foreground/60 border-border line-through" 
                                             : c === 1 ? "bg-blue-600/10 border-blue-500/30 text-blue-400"
                                             : c === 2 ? "bg-amber-600/10 border-amber-500/30 text-amber-400"
                                             : "bg-red-600/10 border-red-500/30 text-red-400"
@@ -270,7 +270,7 @@ export default function SemiFinalClient({
                     const isFinished = contest.status === "finished";
 
                     return (
-                        <div key={contest.id} className="bg-slate-900/30 border border-slate-800 rounded-3xl p-6 relative overflow-hidden">
+                        <div key={contest.id} className="bg-card/30 border border-border/60 rounded-3xl p-6 relative overflow-hidden">
                             
                             {/* Header info */}
                             <div className="flex justify-between items-center mb-4">
@@ -288,7 +288,7 @@ export default function SemiFinalClient({
                                 )}
                             </div>
 
-                            <p className="text-slate-300 text-sm font-bold mb-4">Who will win?</p>
+                            <p className="text-muted-foreground text-sm font-bold mb-4">Who will win?</p>
 
                             {/* Schools Selection */}
                             <div className="flex flex-col gap-2.5">
@@ -304,11 +304,11 @@ export default function SemiFinalClient({
                                             className={`w-full text-left p-4 rounded-xl flex items-center justify-between border transition-standard hover:-translate-y-0.5 ${
                                                 isSelected 
                                                     ? 'bg-amber-500/10 border-amber-500 text-amber-300 font-black' 
-                                                    : 'bg-slate-800/40 border-slate-700/50 text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                                                    : 'bg-muted/50 border-border/60 text-muted-foreground hover:bg-accent hover:text-foreground/90'
                                             }`}
                                         >
                                             <div className="flex items-center gap-3">
-                                                <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${isSelected ? 'border-amber-400' : 'border-slate-600'}`}>
+                                                <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${isSelected ? 'border-amber-400' : 'border-muted-foreground/40'}`}>
                                                     {isSelected && <div className="w-2 h-2 rounded-full bg-amber-400" />}
                                                 </div>
                                                 <span>{school.name}</span>
@@ -326,8 +326,8 @@ export default function SemiFinalClient({
 
                             {/* Confidence Selectors */}
                             {selectedWinnerId && (
-                                <div className="mt-5 pt-5 border-t border-slate-800/80">
-                                    <p className="text-slate-300 text-xs font-bold mb-3">How confident are you?</p>
+                                <div className="mt-5 pt-5 border-t border-border/60/80">
+                                    <p className="text-muted-foreground text-xs font-bold mb-3">How confident are you?</p>
                                     <div className="flex gap-2">
                                         {[1, 2, 3].map(c => {
                                             const isCurrent = selectedConfidence === c;
@@ -341,12 +341,12 @@ export default function SemiFinalClient({
                                                     onClick={() => handleSelectConfidence(contest.id, c)}
                                                     className={`flex-1 py-2 px-3 rounded-xl text-xs font-black border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                                                         isCurrent
-                                                            ? c === 1 ? 'bg-blue-600 border-blue-500 text-white'
+                                                            ? c === 1 ? 'brand-gradient border-transparent text-white'
                                                               : c === 2 ? 'bg-amber-500 border-amber-400 text-slate-950'
                                                               : 'bg-red-500 border-red-400 text-white'
                                                             : isUsedElsewhere
-                                                                ? 'bg-slate-800/20 border-slate-900 text-slate-600 cursor-not-allowed opacity-30'
-                                                                : 'bg-slate-800/80 border-slate-700/60 text-slate-400 hover:bg-slate-700'
+                                                                ? 'bg-muted/20 border-border text-muted-foreground/60 cursor-not-allowed opacity-30'
+                                                                : 'bg-muted/80 border-border/70/60 text-muted-foreground hover:bg-accent'
                                                     }`}
                                                 >
                                                     {getConfidenceLabel(c)}
@@ -364,11 +364,11 @@ export default function SemiFinalClient({
 
             {/* Review Panel */}
             {predictions.some(p => p.predictedWinnerId) && (
-                <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-6 shadow-lg">
+                <div className="bg-card/50 border border-border/60 rounded-3xl p-6 shadow-lg">
                     <h3 className="text-lg font-black uppercase text-amber-400 tracking-wider mb-4 font-russo">
                         Review Your Semi-Final Predictions
                     </h3>
-                    <div className="divide-y divide-slate-800/80 mb-6">
+                    <div className="divide-y divide-border/50 mb-6">
                         {contests.map((contest, idx) => {
                             const pred = predictions.find(p => p.matchId === contest.id);
                             const winner = contest.schools.find(s => s.id === pred?.predictedWinnerId);
@@ -377,18 +377,18 @@ export default function SemiFinalClient({
                             return (
                                 <div key={contest.id} className="py-3 flex items-center justify-between text-sm">
                                     <div className="flex flex-col gap-0.5">
-                                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">SF {idx + 1}</span>
-                                        <span className="font-bold text-slate-200">{winner ? winner.name : "Not selected"}</span>
+                                        <span className="text-[10px] font-black text-muted-foreground/60 uppercase tracking-widest">SF {idx + 1}</span>
+                                        <span className="font-bold text-foreground/90">{winner ? winner.name : "Not selected"}</span>
                                     </div>
-                                    <span className="text-slate-300 font-extrabold">
-                                        {conf ? getConfidenceLabel(conf) : <span className="text-slate-500 font-normal italic">No confidence selected</span>}
+                                    <span className="text-muted-foreground font-extrabold">
+                                        {conf ? getConfidenceLabel(conf) : <span className="text-muted-foreground/60 font-normal italic">No confidence selected</span>}
                                     </span>
                                 </div>
                             );
                         })}
                     </div>
 
-                    <div className="flex justify-between items-center text-xs text-slate-400 uppercase tracking-widest font-black mb-6">
+                    <div className="flex justify-between items-center text-xs text-muted-foreground uppercase tracking-widest font-black mb-6">
                         <span>Max possible score:</span>
                         <span className="text-emerald-400 font-extrabold text-sm">120 points</span>
                     </div>
@@ -400,7 +400,7 @@ export default function SemiFinalClient({
                             className={`w-full py-4.5 rounded-2xl font-black text-sm uppercase tracking-widest flex items-center justify-center gap-2 transition-standard hover:-translate-y-0.5 active:translate-y-0 cursor-pointer ${
                                 predictions.every(p => p.predictedWinnerId && p.confidence !== null)
                                     ? 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-600/20 hover:bg-amber-400'
-                                    : 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-900'
+                                    : 'bg-muted text-muted-foreground/60 cursor-not-allowed border border-border'
                             }`}
                         >
                             {isSaving ? (
@@ -416,12 +416,12 @@ export default function SemiFinalClient({
             )}
 
             {/* Community Picks */}
-            <div className="bg-slate-900/30 border border-slate-800 rounded-3xl p-6">
+            <div className="bg-card/30 border border-border/60 rounded-3xl p-6">
                 <div className="flex items-start gap-3 mb-4">
                     <Users className="w-5 h-5 text-blue-400 mt-0.5 shrink-0" />
                     <div>
                         <h3 className="font-black uppercase text-blue-400 tracking-wider text-sm">Community Picks</h3>
-                        <p className="text-xs text-slate-400 mt-1">Every fan&apos;s predicted winners across the Semi-Finals — confidence multipliers stay secret.</p>
+                        <p className="text-xs text-muted-foreground mt-1">Every fan&apos;s predicted winners across the Semi-Finals — confidence multipliers stay secret.</p>
                     </div>
                 </div>
 
@@ -429,14 +429,14 @@ export default function SemiFinalClient({
                     publicPicks.length > 0 ? (
                         <div className="space-y-2">
                             {publicPicks.map((entry, ui) => (
-                                <div key={`${entry.username}-${ui}`} className="bg-slate-800/30 border border-slate-800 rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-                                    <span className="text-sm font-black text-white w-full sm:w-36 truncate shrink-0">{entry.username}</span>
+                                <div key={`${entry.username}-${ui}`} className="bg-muted/30 border border-border/60 rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+                                    <span className="text-sm font-black text-foreground w-full sm:w-36 truncate shrink-0">{entry.username}</span>
                                     <div className="flex flex-wrap gap-1.5">
                                         {contests.map((contest, ci) => {
                                             const pick = entry.picks.find(p => p.matchId === contest.id);
                                             const school = pick ? contest.schools.find(s => s.id === pick.predictedWinnerId) : null;
                                             return (
-                                                <span key={contest.id} className="text-[10px] font-extrabold px-2.5 py-1 rounded-md border border-slate-700/60 bg-slate-800/60 text-slate-200">
+                                                <span key={contest.id} className="text-[10px] font-extrabold px-2.5 py-1 rounded-md border border-border/70/60 bg-muted/60 text-foreground/90">
                                                     SF{ci + 1}: {school ? school.name : "—"}
                                                 </span>
                                             );
@@ -446,12 +446,12 @@ export default function SemiFinalClient({
                             ))}
                         </div>
                     ) : (
-                        <p className="text-sm text-slate-500 italic">No picks submitted yet — make your predictions count.</p>
+                        <p className="text-sm text-muted-foreground/60 italic">No picks submitted yet — make your predictions count.</p>
                     )
                 ) : (
-                    <div className="bg-slate-800/20 border border-dashed border-slate-700/60 rounded-2xl p-4 flex items-center gap-3">
+                    <div className="bg-muted/20 border border-dashed border-border/70/60 rounded-2xl p-4 flex items-center gap-3">
                         <Lock className="w-4 h-4 text-amber-500 shrink-0" />
-                        <p className="text-xs text-slate-400 font-bold">Picks are revealed when the Semi-Finals kick off. Confidence multipliers always stay hidden.</p>
+                        <p className="text-xs text-muted-foreground font-bold">Picks are revealed when the Semi-Finals kick off. Confidence multipliers always stay hidden.</p>
                     </div>
                 )}
             </div>
@@ -466,57 +466,57 @@ export default function SemiFinalClient({
                     }
                 }}
             >
-                <DialogContent className="max-w-md rounded-2xl border-slate-700">
+                <DialogContent className="max-w-md rounded-2xl border-border/70">
                     <DialogHeader>
                         <DialogTitle className="font-russo uppercase tracking-wider text-amber-400 text-base">
                             How to Play
                         </DialogTitle>
-                        <DialogDescription className="text-xs uppercase tracking-widest font-bold text-slate-500">
+                        <DialogDescription className="text-xs uppercase tracking-widest font-bold text-muted-foreground/60">
                             Semi-Final Confidence Challenge
                         </DialogDescription>
                     </DialogHeader>
 
-                    <div className="space-y-3 text-sm text-slate-300">
+                    <div className="space-y-3 text-sm text-muted-foreground">
                         <div>
-                            <span className="font-bold text-white">Predict the winner of every Semi-Final contest.</span>{" "}
-                            There are <span className="font-bold text-white">3 contests</span>, pick one winner in each.
+                            <span className="font-bold text-foreground">Predict the winner of every Semi-Final contest.</span>{" "}
+                            There are <span className="font-bold text-foreground">3 contests</span>, pick one winner in each.
                         </div>
                         <div>
-                            <span className="font-bold text-white flex items-center gap-1"><Zap className="w-3.5 h-3.5 text-amber-400" /> Confidence Multipliers</span>
-                            Assign your <span className="font-bold text-white">1x, 2x, and 3x</span> multipliers
+                            <span className="font-bold text-foreground flex items-center gap-1"><Zap className="w-3.5 h-3.5 text-amber-400" /> Confidence Multipliers</span>
+                            Assign your <span className="font-bold text-foreground">1x, 2x, and 3x</span> multipliers
                             exactly once across the 3 contests. A correct pick scores{" "}
                             <span className="font-bold text-emerald-400">20 × multiplier</span>.
                         </div>
                         <div className="grid grid-cols-3 gap-2 text-center">
                             <div className="bg-blue-500/10 border border-blue-500/25 rounded-lg py-2 text-xs">
                                 <span className="font-black text-blue-400">1x</span>
-                                <div className="text-slate-400 font-bold">+20 pts</div>
+                                <div className="text-muted-foreground font-bold">+20 pts</div>
                             </div>
                             <div className="bg-amber-500/10 border border-amber-500/25 rounded-lg py-2 text-xs">
                                 <span className="font-black text-amber-400">2x</span>
-                                <div className="text-slate-400 font-bold">+40 pts</div>
+                                <div className="text-muted-foreground font-bold">+40 pts</div>
                             </div>
                             <div className="bg-red-500/10 border border-red-500/25 rounded-lg py-2 text-xs">
                                 <span className="font-black text-red-400">3x</span>
-                                <div className="text-slate-400 font-bold">+60 pts</div>
+                                <div className="text-muted-foreground font-bold">+60 pts</div>
                             </div>
                         </div>
                         <div>
                             Wrong picks score <span className="font-bold text-red-400">0 pts</span> — so put your{" "}
-                            <span className="font-bold text-white">highest multiplier on the contest you are most sure about</span>.
+                            <span className="font-bold text-foreground">highest multiplier on the contest you are most sure about</span>.
                         </div>
-                        <div className="pt-2 border-t border-slate-800">
+                        <div className="pt-2 border-t border-border/60">
                             Maximum score: <span className="font-bold text-amber-400">120 points</span>.
                         </div>
                         <div>
                             {deadlineFormatted ? (
                                 <>
-                                    Deadline is <span className="font-bold text-white">{deadlineFormatted}</span>{" "}
+                                    Deadline is <span className="font-bold text-foreground">{deadlineFormatted}</span>{" "}
                                     (before the first contest).
                                 </>
                             ) : (
                                 <>
-                                    Deadline is <span className="font-bold text-white">before the first contest</span>.
+                                    Deadline is <span className="font-bold text-foreground">before the first contest</span>.
                                 </>
                             )}{" "}
                             You can edit your picks anytime until the deadline — they lock automatically at kickoff.

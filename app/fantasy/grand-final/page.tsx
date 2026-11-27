@@ -37,9 +37,9 @@ export default async function GrandFinalPage() {
 
     if (gfMatches.length === 0) {
         return (
-            <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-white p-4">
+            <div className="min-h-screen bg-background flex flex-col items-center justify-center text-foreground p-4">
                 <h1 className="text-2xl font-black font-russo uppercase mb-2">Grand Final pending</h1>
-                <p className="text-slate-400 text-sm">The finalists have not been scheduled yet. Check back soon!</p>
+                <p className="text-muted-foreground text-sm">The finalists have not been scheduled yet. Check back soon!</p>
             </div>
         )
     }
@@ -72,13 +72,13 @@ export default async function GrandFinalPage() {
     const isLocked = userPrediction?.isLocked || isDeadlinePassed;
 
     return (
-        <div className="min-h-screen bg-slate-950 pb-24">
-            <div className="max-w-3xl mx-auto px-4 py-8">
+        <div className="min-h-screen bg-background pb-8">
+            <div className="mx-auto max-w-3xl px-4 py-6 md:py-8">
                 <div className="mb-8">
-                    <h1 className="text-3xl font-black tracking-tight text-white flex items-center gap-3">
+                    <h1 className="flex items-center gap-3 font-russo text-2xl uppercase tracking-tight text-foreground md:text-3xl">
                         Ultimate NSMQ Predictor
                     </h1>
-                    <p className="text-slate-400 mt-2 text-sm">
+                    <p className="text-muted-foreground mt-2 text-sm">
                         Welcome to the Grand Final! Predict the Champion, Runner-Up, and Winning Margin. Boost one selection for double points!
                     </p>
                 </div>

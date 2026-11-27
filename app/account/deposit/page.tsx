@@ -1,10 +1,9 @@
 "use client"
 
 import { useState } from "react"
-import { CreditCard, ChevronRight, AlertCircle, Loader2, ArrowLeft } from "lucide-react"
+import { CreditCard, ChevronRight, AlertCircle, Loader2, ArrowLeft, Info } from "lucide-react"
 import Link from "next/link"
 import { createDeposit } from "@/lib/payment-actions"
-import { cn } from "@/lib/utils"
 import { FINANCE_LIMITS } from "@/lib/constants"
 
 const QUICK_AMOUNTS = [10, 20, 50, 100, 200, 500]
@@ -60,7 +59,7 @@ export default function DepositPage() {
     }
 
     return (
-        <div className="space-y-10">
+        <div className="space-y-6">
             <style jsx global>{`
                 /* Hide number input spinners */
                 input[type=number]::-webkit-inner-spin-button, 
@@ -72,46 +71,53 @@ export default function DepositPage() {
                     -moz-appearance: textfield;
                 }
             `}</style>
-            <div className="flex items-center gap-4">
-                <Link href="/account/wallet" className="p-2 hover:bg-white/5 rounded-full text-slate-400 transition-all">
-                    <ArrowLeft className="h-6 w-6" />
+
+            {/* Header */}
+            <div className="flex items-center gap-3">
+                <Link
+                    href="/account/wallet"
+                    aria-label="Back to wallet"
+                    className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border/60 bg-card/50 text-muted-foreground transition-colors hover:text-foreground"
+                >
+                    <ArrowLeft className="h-5 w-5" />
                 </Link>
-                <div>
-                    <h2 className="text-3xl font-black mb-1">Deposit Funds</h2>
-                    <p className="text-slate-400 font-medium">Add balance instantly via Paystack</p>
+                <div className="min-w-0">
+                    <p className="text-[10px] font-black uppercase tracking-[0.2em] brand-text">Wallet</p>
+                    <h1 className="font-russo text-2xl uppercase leading-tight tracking-tight text-foreground md:text-3xl">Deposit Funds</h1>
+                    <p className="text-xs text-muted-foreground md:text-sm">Add balance instantly via Paystack</p>
                 </div>
             </div>
 
             {error && (
-                <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center gap-3 text-red-400 text-sm font-bold animate-in fade-in slide-in-from-top-2">
+                <div className="flex items-center gap-3 rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-sm font-bold text-red-500">
                     <AlertCircle className="h-5 w-5 shrink-0" />
                     {error}
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-8">
-                {/* Amount Input */}
-                <div className="space-y-4">
-                    <label className="text-sm font-black uppercase tracking-widest text-slate-500 ml-1">Enter Amount (GHS)</label>
-                    <div className="relative group">
-                        <CreditCard className="absolute left-6 top-1/2 -translate-y-1/2 h-6 w-6 text-slate-500 group-focus-within:text-purple-400 transition-colors" />
+            <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl border border-border/60 bg-card/40 p-4 md:p-6">
+                {/* Amount */}
+                <div className="space-y-3">
+                    <label className="text-[10px] font-black uppercase tracking-[0.18em] text-muted-foreground">Enter Amount (GHS)</label>
+                    <div className="group relative">
+                        <CreditCard className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-primary" />
                         <input
                             type="number"
                             inputMode="decimal"
                             value={amount}
                             onChange={(e) => handleAmountChange(e.target.value)}
                             placeholder="0.00"
-                            className="w-full bg-white/5 border-2 border-white/5 focus:border-purple-600 rounded-[2rem] pl-16 pr-8 py-6 text-2xl font-black text-white outline-none transition-all placeholder:text-slate-700"
+                            className="w-full rounded-2xl border border-input bg-background/60 py-4 pl-12 pr-4 text-2xl font-black text-foreground outline-none transition-standard placeholder:text-muted-foreground/40 focus:border-primary/60 focus:ring-2 focus:ring-primary/20"
                             required
                         />
                     </div>
-                    <div className="grid grid-cols-3 md:grid-cols-6 gap-2">
+                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
                         {QUICK_AMOUNTS.map((val) => (
                             <button
                                 key={val}
                                 type="button"
                                 onClick={() => handleQuickAmount(val)}
-                                className="py-2.5 rounded-xl border border-white/5 bg-white/5 text-xs font-black text-slate-400 hover:bg-white/10 hover:text-white transition-all active:scale-95"
+                                className="tabular rounded-xl border border-border/60 bg-card/60 py-2.5 text-xs font-black text-muted-foreground transition-standard hover:border-primary/40 hover:text-foreground active:scale-95"
                             >
                                 +{val}
                             </button>
@@ -119,38 +125,36 @@ export default function DepositPage() {
                     </div>
                 </div>
 
-                {/* Info Note */}
-                <div className="p-4 bg-purple-500/5 rounded-2xl border border-purple-500/10">
-                    <p className="text-[10px] text-slate-400 font-bold px-2 flex items-center gap-2 uppercase tracking-widest leading-relaxed">
-                        <Loader2 className="h-3 w-3 animate-spin text-purple-600 shrink-0" />
+                {/* Info */}
+                <div className="flex items-start gap-2 rounded-xl border border-primary/20 bg-primary/5 p-3">
+                    <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                    <p className="text-[10px] font-bold uppercase leading-relaxed tracking-wider text-muted-foreground">
                         You will be redirected to Paystack to complete your payment using MoMo, Card or Bank Transfer.
                     </p>
                 </div>
 
-                {/* Submit Button */}
                 <button
                     disabled={loading}
-                    className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 text-white font-black py-6 rounded-[2rem] text-xl shadow-2xl shadow-purple-500/20 transition-all active:scale-[0.98] flex items-center justify-center gap-3"
+                    className="brand-gradient flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-sm font-black uppercase tracking-wider text-white shadow-lg shadow-primary/25 transition-standard hover:-translate-y-0.5 active:scale-[0.99] disabled:translate-y-0 disabled:opacity-50"
                 >
                     {loading ? (
                         <>
-                            <Loader2 className="h-6 w-6 animate-spin" />
-                            REDIRECTING...
+                            <Loader2 className="h-5 w-5 animate-spin" />
+                            Redirecting...
                         </>
                     ) : (
                         <>
-                            DEPOSIT GHS {amount || "0.00"}
-                            <ChevronRight className="h-6 w-6" />
+                            Deposit GHS {amount || "0.00"}
+                            <ChevronRight className="h-5 w-5" />
                         </>
                     )}
                 </button>
             </form>
 
-            {/* Help Note */}
-            <div className="p-8 bg-white/5 border border-white/5 rounded-[2.5rem]">
-                <div className="flex items-start gap-4">
-                    <AlertCircle className="h-5 w-5 text-indigo-400 shrink-0 mt-0.5" />
-                    <p className="text-xs text-slate-500 font-medium leading-relaxed">
+            <div className="rounded-2xl border border-border/60 bg-card/30 p-5">
+                <div className="flex items-start gap-3">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    <p className="text-xs leading-relaxed text-muted-foreground">
                         By proceeding, you will be redirected to our secure payment partner, Paystack.
                         Funds are usually credited instantly upon successful payment.
                         If you encounter any issues, please contact support with your transaction reference.

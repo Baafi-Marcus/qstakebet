@@ -26,7 +26,7 @@ export function FloatingBetSlipButton() {
             <button
                 onClick={toggleSlip}
                 className={cn(
-                    "h-16 w-16 bg-purple-600 hover:bg-purple-500 rounded-3xl flex flex-col items-center justify-center text-white shadow-[0_20px_40px_rgba(147,51,234,0.3)] transition-all hover:scale-110 active:scale-95 border-2 border-white/20 relative overflow-hidden group/btn",
+                    "brand-gradient h-14 w-14 rounded-2xl flex flex-col items-center justify-center text-white shadow-[0_16px_40px_rgba(37,99,235,0.35)] transition-all hover:scale-105 active:scale-95 border border-white/20 relative overflow-hidden group/btn",
                     "backdrop-blur-xl"
                 )}
             >
@@ -39,7 +39,7 @@ export function FloatingBetSlipButton() {
                 </div>
 
                 {/* Badge */}
-                <div className="absolute top-2 right-2 h-5 w-5 bg-white text-purple-600 rounded-lg flex items-center justify-center text-[10px] font-black shadow-lg">
+                <div className="absolute -right-1 -top-1 h-5 min-w-5 px-1 bg-amber-400 text-slate-950 rounded-md flex items-center justify-center text-[10px] font-black shadow-lg">
                     {selections.length}
                 </div>
             </button>

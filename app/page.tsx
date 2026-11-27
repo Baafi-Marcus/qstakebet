@@ -7,8 +7,8 @@ export default async function Home() {
   const matches = await getFeaturedMatches()
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <main className="flex-1 pb-20">
+    <div className="flex min-h-screen flex-col bg-background">
+      <main className="flex-1">
         <HomeClient initialMatches={matches} />
       </main>
     </div>

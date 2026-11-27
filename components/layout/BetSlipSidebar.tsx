@@ -254,9 +254,9 @@ export function BetSlipSidebar() {
             {/* Betslip Sidebar */}
             <div
                 className={cn(
-                    "bg-slate-900 flex flex-col transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] z-[150] fixed shadow-2xl overflow-hidden",
+                    "fixed z-[150] flex flex-col overflow-hidden border-border/60 bg-background shadow-2xl transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)]",
                     // Mobile: Bottom sheet
-                    "bottom-0 left-0 right-0 h-[100dvh] rounded-t-3xl",
+                    "bottom-0 left-0 right-0 h-[94dvh] rounded-t-3xl border-t",
                     isOpen ? "translate-y-0" : "translate-y-full",
                     // Desktop: Right sidebar
                     "lg:top-0 lg:bottom-0 lg:right-0 lg:left-auto lg:h-screen lg:w-[420px] lg:rounded-none lg:translate-y-0",
@@ -265,27 +265,27 @@ export function BetSlipSidebar() {
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Collapse Handle (Mobile) */}
-                <div className="lg:hidden flex justify-center pt-3 pb-2">
-                    <div className="w-12 h-1.5 bg-slate-700 rounded-full" />
+                <div className="flex justify-center pb-1 pt-2.5 lg:hidden">
+                    <div className="h-1 w-10 rounded-full bg-border" />
                 </div>
 
                 {/* Header with Badge */}
-                <div className="px-4 py-3 border-b border-slate-800 bg-slate-900/95">
-                    <div className="flex items-center justify-between mb-3">
+                <div className="border-b border-border/60 bg-background/95 px-4 pb-3 pt-1">
+                    <div className="mb-2 flex items-center justify-between">
                         <div className="flex items-center gap-2">
                             {/* Selection Count Badge */}
-                            <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
-                                <span className="text-white font-black text-sm">{selections.length}</span>
+                            <div className="brand-gradient grid h-8 min-w-8 place-items-center rounded-lg px-2 shadow-lg shadow-primary/25">
+                                <span className="text-sm font-black text-white">{selections.length}</span>
                             </div>
 
                             {/* REAL Badge (no toggle) */}
-                            <div className="flex items-center bg-green-500 rounded-full h-8 overflow-hidden">
-                                <span className="px-3 text-white text-xs font-black uppercase">REAL</span>
+                            <div className="flex h-8 items-center overflow-hidden rounded-lg border border-border/60 bg-muted/40">
+                                <span className="px-3 text-[11px] font-black uppercase tracking-wider text-foreground">Bet slip</span>
                                 {status === "authenticated" && (
                                     <Link
                                         href="/account/wallet"
                                         onClick={closeSlip}
-                                        className="h-full px-3 bg-white/20 hover:bg-white/30 text-white text-[10px] font-black uppercase flex items-center border-l border-white/10"
+                                        className="flex h-full items-center border-l border-border/60 bg-primary/10 px-3 text-[10px] font-black uppercase text-primary transition-colors hover:bg-primary/20"
                                     >
                                         Deposit
                                     </Link>
@@ -296,9 +296,10 @@ export function BetSlipSidebar() {
                         {/* Close Button */}
                         <button
                             onClick={closeSlip}
-                            className="p-2 hover:bg-slate-800 rounded-lg transition-all"
+                            aria-label="Close bet slip"
+                            className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
                         >
-                            <ChevronDown className="h-5 w-5 text-slate-400" />
+                            <ChevronDown className="h-5 w-5" />
                         </button>
                     </div>
 
@@ -306,26 +307,26 @@ export function BetSlipSidebar() {
                     <div className="flex items-center">
                         <button
                             onClick={clearSlip}
-                            className="flex items-center gap-2 text-slate-400 hover:text-white text-sm font-bold transition-all"
+                            className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground transition-colors hover:text-red-500"
                         >
-                            <Trash2 className="h-4 w-4" />
-                            Remove All
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Remove all
                         </button>
                     </div>
                 </div>
 
                 {/* Bet Mode Tabs (Single/Multiple) */}
-                <div className="grid grid-cols-2 gap-0 bg-slate-800/50">
+                <div className="grid grid-cols-2 gap-0 border-b border-border/60 bg-muted/30">
                     {(['single', 'multiple'] as const).map((mode) => (
                         <button
                             key={mode}
                             onClick={() => !(mode === 'multiple' && hasOutright) && setBetMode(mode)}
                             disabled={mode === 'multiple' && hasOutright}
                             className={cn(
-                                "py-4 text-sm font-bold uppercase transition-all border-b-2",
+                                "border-b-2 py-3 text-[11px] font-black uppercase tracking-wider transition-all",
                                 betMode === mode
-                                    ? "bg-slate-800 text-white border-white"
-                                    : "text-slate-500 border-transparent hover:text-slate-300",
+                                    ? "border-primary bg-card text-foreground"
+                                    : "border-transparent text-muted-foreground hover:text-foreground",
                                 mode === 'multiple' && hasOutright && "opacity-30 cursor-not-allowed"
                             )}
                         >
@@ -368,9 +369,9 @@ export function BetSlipSidebar() {
 
                 {/* Stake All Input for Singles */}
                 {betMode === 'single' && selections.length > 0 && (
-                    <div className="px-4 py-3 bg-slate-800/80 border-b border-slate-800 flex items-center justify-between">
-                        <span className="text-slate-300 text-xs font-bold uppercase">Stake All</span>
-                        <div className="flex items-center gap-2 bg-slate-900 rounded-lg px-3 py-1.5 border border-slate-700 w-32">
+                    <div className="flex items-center justify-between border-b border-border/60 bg-muted/20 px-4 py-3">
+                        <span className="text-[11px] font-black uppercase tracking-wider text-muted-foreground">Stake all</span>
+                                                                <div className="flex w-32 items-center gap-2 rounded-lg border border-border/60 bg-background px-3 py-1.5 focus-within:border-primary/50">
                             <span className="text-slate-500 text-xs font-bold">GHS</span>
                             <input
                                 type="number"
@@ -390,32 +391,32 @@ export function BetSlipSidebar() {
                 {/* Selections List */}
                 {selections.length === 0 ? (
                     <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
-                        <div className="w-16 h-16 bg-slate-800 rounded-full flex items-center justify-center mb-4">
-                            <X className="h-8 w-8 text-slate-600" />
+                        <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl border border-border/60 bg-muted/40">
+                            <X className="h-6 w-6 text-muted-foreground" />
                         </div>
-                        <p className="text-slate-400 text-sm font-bold">No selections added</p>
-                        <p className="text-slate-600 text-xs mt-2">Add matches to your betslip to get started</p>
+                        <p className="text-sm font-black text-foreground">Your slip is empty</p>
+                        <p className="mt-1.5 text-[11px] font-semibold text-muted-foreground">Tap any price to add a selection.</p>
                     </div>
                 ) : (
                     <>
-                        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-900/50 relative">
+                        <div className="flex-1 space-y-1 overflow-y-auto p-3 relative">
 
                             {selections.map((item) => (
                                 <div
                                     key={item.selectionId}
                                     onClick={() => context?.setSelectedMatchId(item.matchId)}
-                                    className="py-3 border-b border-white/5 relative group last:border-0 cursor-pointer hover:bg-white/[0.02] transition-colors px-1 -mx-1 rounded-lg"
+                                    className="group relative cursor-pointer rounded-xl border border-border/50 bg-card/40 px-3 py-2.5 transition-colors hover:border-primary/30 hover:bg-card/70"
                                 >
                                     <div className="flex items-start gap-2.5">
                                         {/* Dynamic Sport Icon - Smaller */}
-                                        <div className="w-7 h-7 bg-slate-800 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 border border-white/5">
+                                        <div className="mt-0.5 grid h-7 w-7 flex-shrink-0 place-items-center rounded-lg border border-border/60 bg-muted/40 text-muted-foreground">
                                             {getSportIcon(item.sportType)}
                                         </div>
 
                                         <div className="flex-1 min-w-0">
                                             <div className="flex justify-between items-start gap-2">
                                                 {/* Selection Name */}
-                                                <div className="text-white font-black text-sm truncate">
+                                                <div className="truncate text-[13px] font-black text-foreground">
                                                     {item.label}
                                                     {(item as any).matchStatus === 'finished' && (
                                                         <span className="ml-2 text-[8px] bg-red-500/20 text-red-500 px-1 py-0.5 rounded uppercase font-black">Finished</span>
@@ -443,10 +444,10 @@ export function BetSlipSidebar() {
                                             </div>
 
                                             {/* Combined Match & Market Name */}
-                                            <div className="flex items-center gap-1.5 mt-0.5">
-                                                <span className="text-slate-400 text-[10px] font-bold truncate max-w-[120px]">{item.matchLabel}</span>
-                                                <span className="text-slate-600 text-[10px]">•</span>
-                                                <span className="text-slate-500 text-[10px] font-black uppercase truncate">{item.marketName}</span>
+                                            <div className="mt-0.5 flex items-center gap-1.5">
+                                                <span className="max-w-[130px] truncate text-[10px] font-semibold text-muted-foreground">{item.matchLabel}</span>
+                                                <span className="text-[10px] text-border">•</span>
+                                                <span className="truncate text-[9px] font-black uppercase tracking-wide text-primary">{item.marketName}</span>
                                             </div>
 
                                             {/* Match Result Display - Compact */}
@@ -469,8 +470,8 @@ export function BetSlipSidebar() {
                                     {betMode === 'single' && (
                                         <div className="mt-2.5 flex items-center justify-between gap-4">
                                             <span className="text-[10px] font-black text-slate-500 uppercase">Stake</span>
-                                            <div className="flex items-center gap-1.5 bg-slate-800/50 rounded-lg px-2 py-1 border border-white/5">
-                                                <span className="text-[10px] font-bold text-slate-600">GHS</span>
+                                            <div className="flex items-center gap-1.5 rounded-lg border border-border/60 bg-background px-2 py-1 focus-within:border-primary/50">
+                                                <span className="text-[10px] font-bold text-muted-foreground">GHS</span>
                                                 <input
                                                     type="number"
                                                     value={item.stake || stake}
@@ -485,9 +486,9 @@ export function BetSlipSidebar() {
                         </div>
 
                         {/* Unified Compact Summary Card - Pinned to bottom */}
-                        <div className="mt-auto sticky bottom-0 z-10 bg-slate-900 border-t border-slate-800 p-2 pb-safe space-y-2 shadow-[0_-10px_20px_rgba(0,0,0,0.3)]">
+                        <div className="sticky bottom-0 z-10 mt-auto space-y-2 border-t border-border/60 bg-background/95 p-2.5 safe-b shadow-[0_-10px_30px_rgba(0,0,0,0.25)] backdrop-blur-md">
                             {/* Summary Grid */}
-                            <div className="grid grid-cols-2 gap-2 bg-slate-800/50 rounded-lg p-2 border border-slate-800">
+                            <div className="grid grid-cols-2 gap-2 rounded-xl border border-border/60 bg-card/60 p-2.5">
                                 <div>
                                     <span className="text-[9px] uppercase font-bold text-slate-500 block mb-0.5">Total Stake</span>
                                     <div className="flex items-center gap-1">
@@ -584,13 +585,13 @@ export function BetSlipSidebar() {
                                     <>
                                         <Link
                                             href="/auth/login"
-                                            className="py-3 bg-slate-800 hover:bg-slate-700 text-white font-black text-xs md:text-sm uppercase transition-all flex items-center justify-center"
+                                            className="flex items-center justify-center border border-border/70 bg-muted/40 py-3 text-xs font-black uppercase text-foreground transition-colors hover:bg-muted md:text-sm"
                                         >
                                             Login
                                         </Link>
                                         <Link
                                             href="/auth/register"
-                                            className="py-3 bg-green-600 hover:bg-green-500 text-white font-black text-xs md:text-sm uppercase transition-all flex items-center justify-center"
+                                            className="brand-gradient flex items-center justify-center py-3 text-xs font-black uppercase text-white transition-standard hover:brightness-110 md:text-sm"
                                         >
                                             Register
                                         </Link>
@@ -600,7 +601,7 @@ export function BetSlipSidebar() {
                                         <button
                                             onClick={handleBookBet}
                                             disabled={isBooking || selections.length === 0}
-                                            className="py-3 bg-slate-800 hover:bg-slate-700 text-white font-black text-xs md:text-sm uppercase transition-all flex items-center justify-center gap-2 border-r border-slate-700"
+                                            className="flex items-center justify-center gap-2 border-r border-border/60 bg-muted/40 py-3 text-xs font-black uppercase text-foreground transition-colors hover:bg-muted md:text-sm"
                                         >
                                             {isBooking ? <Loader2 className="h-4 w-4 animate-spin" /> : "Book Bet"}
                                         </button>
@@ -672,7 +673,7 @@ export function BetSlipSidebar() {
                                                 }
                                             }}
                                             disabled={isProcessing || totalStake < FINANCE_LIMITS.BET.MIN_STAKE || isInsufficient}
-                                            className="py-3 bg-green-600 hover:bg-green-500 disabled:bg-slate-700 disabled:text-slate-500 text-white font-black text-xs md:text-sm uppercase transition-all flex flex-col items-center justify-center"
+                                            className="flex flex-col items-center justify-center bg-emerald-600 py-3 text-xs font-black uppercase text-white transition-all hover:bg-emerald-500 disabled:bg-muted disabled:text-muted-foreground md:text-sm"
                                         >
                                             {isProcessing ? (
                                                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -696,12 +697,12 @@ export function BetSlipSidebar() {
 
             {/* Success Overlay */}
             {isSuccess && (
-                <div className="absolute inset-0 bg-slate-900/95 backdrop-blur-xl z-[300] flex flex-col items-center justify-center p-8 text-center animate-in fade-in duration-300">
-                    <div className="h-20 w-20 bg-green-500 rounded-full flex items-center justify-center mb-6 shadow-2xl shadow-green-500/20 animate-bounce">
-                        <Activity className="h-10 w-10 text-white" />
+                <div className="absolute inset-0 z-[300] flex flex-col items-center justify-center bg-background/95 p-8 text-center backdrop-blur-xl animate-in fade-in duration-300">
+                    <div className="mb-6 grid h-20 w-20 place-items-center rounded-3xl bg-emerald-500 shadow-2xl shadow-emerald-500/25">
+                        <Activity className="h-9 w-9 text-white" />
                     </div>
-                    <h2 className="text-2xl font-black text-white uppercase tracking-tighter mb-2">Bet Placed!</h2>
-                    <p className="text-slate-400 text-sm font-bold mb-8">
+                    <h2 className="mb-2 text-2xl font-black uppercase tracking-tight text-foreground">Bet placed</h2>
+                    <p className="mb-8 text-sm font-semibold text-muted-foreground">
                         Good luck! Your bet has been successfully recorded.
                         {lastBetId && <span className="block mt-2 text-green-500 font-mono text-xs">ID: {lastBetId}</span>}
                     </p>

@@ -9,6 +9,8 @@ import { haptics } from "@/lib/haptics"
 
 interface OddsButtonProps {
     label: string
+    /** Shorter text for the button face; `label` still drives selection and settlement. */
+    displayLabel?: string
     odds: number | null
     matchId: string
     marketName: string
@@ -28,6 +30,7 @@ interface OddsButtonProps {
 
 export function OddsButton({
     label,
+    displayLabel,
     odds,
     matchId,
     marketName,
@@ -45,6 +48,14 @@ export function OddsButton({
     stage
 }: OddsButtonProps) {
     const context = React.useContext(BetSlipContext)
+
+    // Long department names ("Petroleum Refining & Petrochemical Engineering")
+    // are shown short, and two lines are allowed so they are not cut to "...".
+    const visibleLabel = displayLabel ?? label
+    const labelClassName = cn(
+        "w-full px-0.5 text-center text-[9px] font-bold uppercase leading-[1.15] tracking-tight transition-colors line-clamp-2",
+        visibleLabel.length > 9 && "min-h-[2.3em]"
+    )
 
     const selections = context?.selections || []
     const addSelection = context?.addSelection || (() => { })
@@ -85,13 +96,14 @@ export function OddsButton({
             <button
                 disabled
                 className={cn(
-                    "flex flex-col items-center justify-center py-1 px-1 rounded-md transition-all duration-200 border bg-muted/40 border-border/40 cursor-not-allowed opacity-50 font-medium text-sm w-full",
-                    (isCorrelated || isLocked) && "grayscale brightness-50",
-                    className
+                    "flex w-full flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 font-medium opacity-45",
+                    (isCorrelated || isLocked) && "grayscale",
+                    className,
+                    "border border-border/40 bg-muted/30"
                 )}
             >
                 {showLabel && (
-                    <span className="text-[8px] text-muted-foreground mb-0.5 uppercase" suppressHydrationWarning>{label}</span>
+                    <span className={cn(labelClassName, "text-muted-foreground/80")} suppressHydrationWarning>{visibleLabel}</span>
                 )}
                 <Lock className="h-3 w-3 text-muted-foreground" />
             </button>
@@ -102,17 +114,32 @@ export function OddsButton({
         <button
             onClick={handleClick}
             className={cn(
-                "flex flex-col items-center justify-center py-1 px-1 rounded-md transition-all duration-200 border font-medium text-sm w-full cursor-pointer",
+                "group/odds flex w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 transition-all duration-150 active:scale-[0.97]",
+                className,
                 isSelected
-                    ? "bg-primary text-slate-950 border-primary shadow-[0_0_12px_rgba(245,158,11,0.5)] font-black scale-[1.02]"
-                    : "bg-card hover:bg-muted border-border text-foreground hover:border-primary/50",
-                className
+                    ? "brand-gradient border border-white/20 text-white shadow-lg shadow-primary/30"
+                    : "border border-border/50 bg-muted/30 text-foreground hover:border-primary/50 hover:bg-muted/70"
             )}
         >
             {showLabel && (
-                <span className="text-[9px] text-muted-foreground mb-0.5 font-bold uppercase truncate max-w-full px-0.5" suppressHydrationWarning>{label}</span>
+                <span
+                    className={cn(
+                        labelClassName,
+                        isSelected ? "text-white/80" : "text-muted-foreground group-hover/odds:text-foreground/70"
+                    )}
+                    suppressHydrationWarning
+                >
+                    {visibleLabel}
+                </span>
             )}
-            <span className="font-black text-[11px] text-primary font-display tracking-tight leading-none">{odds.toFixed(2)}</span>
+            <span
+                className={cn(
+                    "tabular text-[13px] font-black leading-none tracking-tight",
+                    isSelected ? "text-white" : "text-primary"
+                )}
+            >
+                {odds.toFixed(2)}
+            </span>
         </button>
     )
 }

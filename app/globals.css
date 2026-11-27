@@ -83,7 +83,7 @@
   --input: #e2e8f0;
   --ring: #3b82f6;
 
-  --radius: 0.5rem;
+  --radius: 0.75rem;
 }
 
 .dark {
@@ -125,7 +125,7 @@
   --input: #334155;
   --ring: #3b82f6;
 
-  --radius: 0.5rem;
+  --radius: 0.75rem;
 }
 
 html {
@@ -165,6 +165,38 @@ h1, h2, h3 {
     transition-property: color, background-color, border-color, opacity, box-shadow, transform;
     transition-timing-function: var(--ease-standard);
     transition-duration: 200ms;
+  }
+
+  /* Brand surfaces: the existing slate / blue / violet family, one gradient. */
+  .brand-gradient {
+    background-image: linear-gradient(135deg, #2563eb 0%, #4f46e5 52%, #7c3aed 100%);
+  }
+
+  .brand-text {
+    background-image: linear-gradient(120deg, #60a5fa 0%, #a78bfa 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Readable soft panel used by fixture cards and the modal. */
+  .surface-card {
+    background-color: color-mix(in srgb, var(--card) 55%, transparent);
+    border: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Fades the end of a horizontal chip row so it reads as scrollable. */
+  .fade-r {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+  }
+
+  .safe-b {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
   .motion-safe:where(:active) {

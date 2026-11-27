@@ -33,7 +33,7 @@ export default function AdminLayout({
             <MobileAdminNav />
             <div className="flex flex-1">
                 <AdminSidebar />
-                <main className="flex-1 px-4 py-6 md:px-10 md:py-10 max-w-7xl mx-auto w-full min-w-0">
+                <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 px-4 py-6 pb-12 md:px-10 md:py-10">
                     {children}
                 </main>
             </div>

@@ -50,7 +50,7 @@ export default function ProfilePage() {
                         </div>
                         <div className="flex items-center gap-1">
                             <div className="flex flex-col">
-                                <span className="text-xl font-bold tracking-tight leading-tight">{user.name}</span>
+                                <span className="font-russo text-xl font-bold uppercase tracking-tight leading-tight">{user.name}</span>
                                 <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{user.phone || user.email}</span>
                             </div>
                             <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-foreground transition-colors" />
@@ -66,15 +66,15 @@ export default function ProfilePage() {
             <div className="px-6 mb-6">
                 <div className="bg-card border border-border/50 rounded-3xl p-6 space-y-4">
                     <div className="space-y-1">
-                        <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Available Balance</p>
-                        <p className="text-3xl font-black text-foreground tracking-tighter">
+                        <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.18em]">Available Balance</p>
+                        <p className="tabular text-3xl font-black text-foreground tracking-tighter">
                             GHS {wallet?.balance !== undefined ? Number(wallet.balance).toFixed(2) : "0.00"}
                         </p>
                     </div>
                     <div className="flex gap-3">
                         <Link
                             href="/account/deposit"
-                            className="flex-1 py-3.5 bg-primary hover:bg-primary/90 text-slate-950 font-black text-[10px] uppercase tracking-widest rounded-2xl transition-standard hover:-translate-y-0.5 flex items-center justify-center gap-2"
+                            className="brand-gradient flex-1 rounded-2xl py-3.5 text-[10px] font-black uppercase tracking-widest text-white shadow-lg shadow-primary/25 transition-standard hover:-translate-y-0.5 flex items-center justify-center gap-2"
                         >
                             <Zap className="h-4 w-4" />
                             DEPOSIT

@@ -1,20 +1,52 @@
 import React, { useState } from "react"
 import { Match } from "@/lib/types"
-import { X, Trophy, Zap, Target, BarChart3, HelpCircle, Lock, Sparkles, Shield, Award, ChevronDown, ChevronUp } from "lucide-react"
+import { X, Trophy, Zap, Target, BarChart3, HelpCircle, Lock, Sparkles, Shield, Award, ChevronDown, ChevronUp, TrendingUp } from "lucide-react"
 import { OddsButton } from "./OddsButton"
 import { cn, normalizeMarketName } from "@/lib/utils"
 import { Selection } from "@/lib/store/context"
 import { getMatchLockStatus } from "@/lib/match-utils"
 import { UDL_TEAMS } from "@/lib/udl-teams-data"
 
-// ... (PROPS AND DESCRIPTIONS REMAIN SAME)
+function getInitials(name: string): string {
+    return name
+        .split(/[\s&]+/)
+        .filter(word => word && !["and", "of", "the"].includes(word.toLowerCase()))
+        .slice(0, 3)
+        .map(word => word[0])
+        .join("")
+        .toUpperCase()
+}
 
 export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, checkIsCorrelated }: MatchDetailsModalProps) {
     const [expandedInfo, setExpandedInfo] = useState<string | null>(null);
+    const [activeTab, setActiveTab] = useState<"markets" | "stats">("markets");
     const participants = match.participants || []
     const matchLabel = participants.map(p => p.name).join(' vs ')
 
     const { isLocked } = getMatchLockStatus(match)
+    // Feeds key the draw as "Draw"; older/UI payloads use "X". Accept both.
+    const drawOdds = match.odds?.["X"] ?? match.odds?.["Draw"] ?? null
+
+    // Department names are long ("Petroleum Refining & Petrochemical Engineering"),
+    // so market faces use the short form while the odds payload keeps the full
+    // name that settlement matches against.
+    const compactLabel = React.useMemo(() => {
+        const aliases = participants
+            .map(p => ({ full: p.name, short: UDL_TEAMS[p.schoolId]?.shortName }))
+            .filter((alias): alias is { full: string, short: string } =>
+                Boolean(alias.short) && alias.short !== alias.full
+            )
+        return (label: string) =>
+            aliases.reduce((text, alias) => text.split(alias.full).join(alias.short), label)
+    }, [participants])
+
+    // The dedicated result section below already covers this market, so the
+    // catch-all renderer must not print a second copy of it.
+    const marketCount = React.useMemo(() => {
+        const extra = Object.keys(match.extendedOdds || {})
+            .filter(key => !MAIN_RESULT_MARKET_KEYS.includes(normalizeMarketKey(key)))
+        return 1 + extra.length
+    }, [match.extendedOdds])
 
     const toggleInfo = (market: string) => {
         if (expandedInfo === market) setExpandedInfo(null);
@@ -40,43 +72,48 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
         return probs.map(p => Math.round(p));
     }, [match.participants, match.status, match.result, match.odds]);
 
-    const renderMarketSection = (title: string, icon: React.ReactNode, content: React.ReactNode, descriptionKey?: string, customKey?: string) => (
-        <div key={customKey} className="mb-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
-            <div className="flex items-center justify-between mb-3 px-1">
-                <div className="flex items-center gap-2.5">
-                    <div className="p-1.5 bg-slate-800 rounded-lg text-slate-400">
-                        {icon}
+    const renderMarketSection = (title: string, icon: React.ReactNode, content: React.ReactNode, descriptionKey?: string, customKey?: string) => {
+        const infoKey = customKey ?? descriptionKey ?? title
+        const isInfoOpen = expandedInfo === infoKey
+        return (
+            <div key={customKey ?? title} className="mb-4 break-inside-avoid animate-in fade-in slide-in-from-bottom-2 duration-500">
+                <div className="flex items-center justify-between gap-3 mb-3 px-1">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-border/60 bg-muted/40 text-primary">
+                            {icon}
+                        </div>
+                        <h3 className="truncate text-[11px] font-black uppercase tracking-[0.15em] text-foreground">
+                            {title}
+                        </h3>
                     </div>
-                    <h3 className="text-[11px] font-black text-slate-300 uppercase tracking-[0.15em]">
-                        {title}
-                    </h3>
-                </div>
-                {descriptionKey && (
                     <button
-                        onClick={() => toggleInfo(descriptionKey)}
+                        onClick={() => toggleInfo(infoKey)}
+                        aria-expanded={isInfoOpen}
+                        aria-label={`What does ${title} mean?`}
+                        title="What does this market mean?"
                         className={cn(
-                            "p-1.5 rounded-lg transition-all",
-                            expandedInfo === descriptionKey ? "bg-purple-500 text-white" : "bg-slate-800 text-slate-500 hover:text-slate-300"
+                            "p-1.5 rounded-lg transition-all shrink-0",
+                            isInfoOpen ? "brand-gradient text-white" : "border border-border/60 bg-muted/40 text-muted-foreground hover:text-foreground"
                         )}
                     >
                         <HelpCircle className="h-3.5 w-3.5" />
                     </button>
-                )}
-            </div>
-
-            {expandedInfo === descriptionKey && (
-                <div className="mb-3 px-4 py-3 bg-purple-500/10 border border-purple-500/20 rounded-xl animate-in zoom-in-95 duration-200">
-                    <p className="text-[10px] font-medium text-purple-200 leading-relaxed italic">
-                        {MARKET_DESCRIPTIONS[descriptionKey || ""]}
-                    </p>
                 </div>
-            )}
 
-            <div className="bg-slate-950/40 rounded-2xl border border-white/5 overflow-hidden shadow-sm backdrop-blur-sm">
-                {content}
+                {isInfoOpen && (
+                    <div className="mb-3 animate-in zoom-in-95 rounded-xl border border-primary/25 bg-primary/10 px-4 py-3 duration-200">
+                        <p className="text-[10px] font-medium leading-relaxed text-foreground/80">
+                            {getMarketDescription(descriptionKey ?? title)}
+                        </p>
+                    </div>
+                )}
+
+                <div className="overflow-hidden rounded-xl border border-border/60 bg-card/40">
+                    {content}
+                </div>
             </div>
-        </div>
-    )
+        )
+    }
 
     const getRoundWinnerOdds = (roundNum: number) => {
         const roundKey = `round${roundNum}Winner`;
@@ -87,64 +124,100 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
         <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4">
             <div className="absolute inset-0 bg-black/60 backdrop-blur-md" onClick={onClose} />
 
-            <div className="relative bg-[#0f1115] w-full max-w-5xl h-[92dvh] sm:max-h-[95vh] overflow-hidden rounded-t-[2.5rem] sm:rounded-[2.5rem] border-t sm:border border-white/10 shadow-[0_-10px_50px_rgba(0,0,0,0.5)] flex flex-col animate-in slide-in-from-bottom-full sm:zoom-in-95 duration-500">
+            <div className="relative flex h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border-t border-border/60 bg-background shadow-[0_-10px_50px_rgba(0,0,0,0.5)] animate-in slide-in-from-bottom-full duration-400 sm:h-auto sm:max-h-[92vh] sm:rounded-3xl sm:border lg:max-w-5xl">
+
+                {/* Drag handle (mobile sheet) */}
+                <div aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-white/20 sm:hidden" />
 
                 {/* Visual Header Enhancement */}
-                <div className="absolute top-0 inset-x-0 h-32 bg-gradient-to-b from-purple-600/10 to-transparent pointer-events-none" />
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-primary/10 to-transparent" />
 
                 {/* Sticky Header */}
-                <div className="relative z-10 px-6 sm:px-8 py-4 sm:py-6 border-b border-white/5 flex items-center justify-between bg-slate-900/40 backdrop-blur-md">
-                    <div className="flex flex-col gap-1.5">
-                        <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 bg-red-600 rounded text-[9px] font-black text-white uppercase tracking-widest">{match.stage}</span>
+                <div className="relative z-10 flex items-start gap-3 border-b border-border/60 bg-background px-4 py-3.5 sm:px-6 sm:py-4">
+                    <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="rounded bg-red-600 px-1.5 py-0.5 text-[8px] font-black uppercase tracking-widest text-white">{match.stage}</span>
                             {match.status === 'live' && (
-                                <span className="px-2 py-0.5 bg-red-600/20 border border-red-500/20 rounded text-[9px] font-black text-red-500 uppercase tracking-widest animate-pulse">
+                                <span className="flex items-center gap-1 rounded border border-red-500/25 bg-red-500/10 px-1.5 py-0.5 text-[8px] font-black uppercase tracking-widest text-red-500">
+                                    <span className="h-1 w-1 animate-pulse rounded-full bg-red-500" />
                                     {match.sportType === 'quiz' ? `ROUND ${match.currentRound !== undefined ? match.currentRound + 1 : 1}` : 'LIVE'}
                                 </span>
                             )}
-                            <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest opacity-50">• {match.status === 'live' ? 'LIVE UPDATES' : match.status === 'finished' ? 'FINISHED' : 'UPCOMING'}</span>
+                            <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">
+                                {match.status === 'live' ? 'Live updates' : match.status === 'finished' ? 'Finished' : 'Upcoming'}
+                            </span>
                             {isLocked && (
-                                <span className="flex items-center gap-1 px-2 py-0.5 bg-amber-500/10 border border-amber-500/20 rounded text-[9px] font-black text-amber-500 uppercase tracking-widest">
-                                    <Lock className="h-2 w-2" /> BETS LOCKED
+                                <span className="flex items-center gap-1 rounded border border-amber-500/25 bg-amber-500/10 px-1.5 py-0.5 text-[8px] font-black uppercase tracking-widest text-amber-500">
+                                    <Lock className="h-2 w-2" /> Bets locked
                                 </span>
                             )}
                         </div>
-                        {/* ... (SCHOOL NAMES REMAINS SAME) */}
-                        <h2 className="text-sm md:text-xl font-black text-white tracking-tight flex flex-wrap items-center gap-x-3 gap-y-1">
+
+                        <div className="mt-2.5 space-y-1.5">
                             {participants.map((p, idx) => (
-                                <React.Fragment key={p.schoolId}>
-                                    <div className="flex items-center gap-2">
-                                        <span className="flex-shrink-0">{p.name}</span>
-                                        {(match.status === 'live' || match.status === 'finished') && (
-                                            <span className="text-xl md:text-2xl font-black text-purple-500 tabular-nums">
-                                                {(match.result as any)?.totalScores?.[idx] ?? 0}
-                                            </span>
-                                        )}
-                                    </div>
-                                    {idx < participants.length - 1 && (
-                                        <span className="text-slate-600 text-xs font-medium shrink-0">vs</span>
+                                <div key={p.schoolId} className="flex items-center gap-2.5">
+                                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-border/60 bg-muted/40 text-[9px] font-black text-muted-foreground">
+                                        {getInitials(p.name)}
+                                    </span>
+                                    <span className="min-w-0 flex-1 text-[13px] font-black uppercase leading-tight tracking-tight text-foreground sm:text-sm">
+                                        {p.name}
+                                    </span>
+                                    {(match.status === 'live' || match.status === 'finished') && (
+                                        <span className="tabular shrink-0 text-lg font-black text-primary sm:text-xl">
+                                            {(match.result as any)?.totalScores?.[idx] ?? 0}
+                                        </span>
                                     )}
-                                </React.Fragment>
+                                </div>
                             ))}
-                        </h2>
+                        </div>
                     </div>
-                    {/* ... (CLOSE BUTTON REMAINS SAME) */}
+
                     <button
                         onClick={onClose}
-                        className="p-2.5 bg-white/5 hover:bg-white/10 rounded-full transition-all text-slate-400 hover:text-white shadow-xl hover:rotate-90"
+                        aria-label="Close markets"
+                        className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-border/60 bg-muted/40 text-muted-foreground transition-all hover:bg-muted hover:text-foreground"
                     >
-                        <X className="h-5 w-5" />
+                        <X className="h-4 w-4" />
                     </button>
                 </div>
 
-                {/* Content Overlay grid */}
-                <div className="flex-1 overflow-y-auto custom-scrollbar p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 relative z-10 pb-20">
+                {/* Markets / Stats subtabs */}
+                <div className="relative z-10 flex items-center gap-1 overflow-x-auto border-b border-border/60 bg-background px-4 sm:px-6 custom-scrollbar">
+                    {([
+                        { id: "markets" as const, label: "Markets", icon: <Target className="h-3.5 w-3.5" /> },
+                        { id: "stats" as const, label: "Stats", icon: <BarChart3 className="h-3.5 w-3.5" /> },
+                    ]).map((tab) => (
+                        <button
+                            key={tab.id}
+                            onClick={() => {
+                                setActiveTab(tab.id);
+                                setExpandedInfo(null);
+                            }}
+                            aria-selected={activeTab === tab.id}
+                            className={cn(
+                                "flex items-center gap-2 px-4 py-3 text-[10px] font-black uppercase tracking-widest border-b-2 -mb-px transition-colors shrink-0",
+                                activeTab === tab.id
+                                    ? "text-foreground border-primary"
+                                    : "text-muted-foreground border-transparent hover:text-foreground"
+                            )}
+                        >
+                            {tab.icon}
+                            {tab.label}
+                        </button>
+                    ))}
+                    <span className="tabular ml-auto shrink-0 pl-4 text-[9px] font-black uppercase tracking-widest text-muted-foreground">
+                        {activeTab === "markets" ? `${marketCount} markets` : "Form & ranking"}
+                    </span>
+                </div>
 
-                    {/* ... (AI INSIGHTS BAR REMAINS SAME) */}
-                    <div className="lg:col-span-12 mb-4 bg-slate-900/40 border border-white/5 p-6 rounded-[2rem]">
+                {/* Content Overlay grid */}
+                <div className="relative z-10 flex flex-1 flex-col gap-5 overflow-y-auto p-4 pb-24 sm:gap-6 sm:p-6 custom-scrollbar">
+
+                    {/* AI insight is a stat, so it lives on the Stats tab. */}
+                    <div className={cn("rounded-2xl border border-border/60 bg-card/40 p-4 sm:p-5", activeTab !== "stats" && "hidden")}>
                         <div className="flex items-center justify-between mb-4">
                             <h3 className="text-xs font-black text-white uppercase tracking-widest flex items-center gap-2">
-                                <BarChart3 className="h-4 w-4 text-purple-500" />
+                                <BarChart3 className="h-4 w-4 text-primary" />
                                 AI WIN PROBABILITY
                             </h3>
                             <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Live Prediction</span>
@@ -155,9 +228,9 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
                                     key={p.schoolId}
                                     className={cn(
                                         "h-full transition-all duration-1000",
-                                        idx === 0 ? "bg-purple-600 shadow-[0_0_15px_rgba(147,51,234,0.5)]" :
-                                            idx === 1 ? "bg-indigo-600 shadow-[0_0_15px_rgba(79,70,229,0.5)]" :
-                                                "bg-pink-600 shadow-[0_0_15px_rgba(219,39,119,0.5)]"
+                                        idx === 0 ? "bg-gradient-to-r from-primary to-blue-400" :
+                                            idx === 1 ? "bg-gradient-to-r from-violet-600 to-violet-400" :
+                                                "bg-gradient-to-r from-amber-500 to-amber-300"
                                     )}
                                     style={{ width: `${winProbabilities[idx]}%` }}
                                 />
@@ -166,29 +239,90 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
                         <div className="grid grid-cols-3 gap-4">
                             {participants.map((p, idx) => (
                                 <div key={p.schoolId} className="space-y-1 text-center">
-                                    <div className="text-[10px] font-black text-slate-500 uppercase tracking-tighter truncate px-2">{p.name}</div>
+                                    <div className="text-[10px] font-black text-slate-500 uppercase tracking-tighter leading-tight px-1">{compactLabel(p.name)}</div>
                                     <div className="text-xl font-black text-white">{winProbabilities[idx]}%</div>
                                 </div>
                             ))}
                         </div>
                     </div>
 
+                    {/* Power ranking sits above the comparison/history card */}
+                    {activeTab === "stats" && (
+                        <div className="rounded-2xl border border-border/60 bg-card/40 p-4 sm:p-5">
+                            <div className="flex items-center justify-between gap-3 mb-4">
+                                <h3 className="text-xs font-black text-white uppercase tracking-widest flex items-center gap-2">
+                                    <TrendingUp className="h-4 w-4 text-emerald-400" /> Power Ranking
+                                </h3>
+                                <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">UDL 26/27</span>
+                            </div>
+                            {participants.some(p => UDL_TEAMS[p.schoolId]) ? (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    {participants.map(p => {
+                                        const team = UDL_TEAMS[p.schoolId]
+                                        if (!team) {
+                                            return (
+                                                <div key={p.schoolId} className="rounded-2xl border border-dashed border-white/10 p-4 flex items-center">
+                                                    <p className="text-[11px] font-semibold text-slate-500">{p.name} has no UDL power ranking yet.</p>
+                                                </div>
+                                            )
+                                        }
+                                        const rank = UDL_POWER_RANKS[team.id] ?? 0
+                                        return (
+                                            <div key={p.schoolId} className="rounded-2xl border border-border/60 bg-background/40 p-4">
+                                                <div className="flex items-center gap-3">
+                                                    <div className={cn(
+                                                        "h-11 w-11 shrink-0 rounded-xl border flex flex-col items-center justify-center",
+                                                        rank <= 3 ? "bg-amber-500/10 border-amber-500/30 text-amber-500" : "border-border/60 bg-muted/40 text-foreground"
+                                                    )}>
+                                                        <span className="text-[7px] font-black uppercase tracking-wider leading-none">Rank</span>
+                                                        <span className="text-sm font-black leading-tight">#{rank}</span>
+                                                    </div>
+                                                    <div className="min-w-0 flex-1">
+                                                        <div className="flex items-center gap-1.5">
+                                                            {team.badge && <span>{team.badge}</span>}
+                                                            <h4 title={team.name} className="text-[11px] font-black text-white uppercase tracking-tight leading-tight line-clamp-2">{team.shortName}</h4>
+                                                        </div>
+                                                        <p className="text-[8px] font-black text-emerald-400 uppercase tracking-widest truncate">{team.title} · Tier {team.tier}</p>
+                                                    </div>
+                                                    <div className="text-right shrink-0">
+                                                        <div className="text-lg font-black text-white leading-none">{team.overallRating}</div>
+                                                        <div className="text-[8px] font-bold text-slate-500 uppercase">of 100</div>
+                                                    </div>
+                                                </div>
+                                                <div className="mt-3 h-1.5 w-full rounded-full bg-white/5 overflow-hidden">
+                                                    <div className="h-full rounded-full bg-gradient-to-r from-emerald-600 to-emerald-400" style={{ width: `${team.overallRating}%` }} />
+                                                </div>
+                                            </div>
+                                        )
+                                    })}
+                                </div>
+                            ) : (
+                                <p className="text-[11px] text-slate-400 leading-relaxed">
+                                    Power rankings are built from last semester&apos;s UDL performances and only apply to UDL fixtures.
+                                </p>
+                            )}
+                            <p className="mt-3 text-[9px] font-medium text-slate-500">
+                                Ranked by overall squad rating across all 24 UDL departments.
+                            </p>
+                        </div>
+                    )}
+
                     {/* UDL Case Study & Historical Analysis Card */}
-                    {participants.some(p => UDL_TEAMS[p.schoolId]) && (
-                        <div className="lg:col-span-12 mb-4 bg-slate-900/60 border border-emerald-500/20 p-5 sm:p-6 rounded-[2rem] relative overflow-hidden backdrop-blur-md shadow-lg">
+                    {activeTab === "stats" && participants.some(p => UDL_TEAMS[p.schoolId]) && (
+                        <div className="relative shrink-0 overflow-hidden rounded-2xl border border-emerald-500/20 bg-card/40 p-4 backdrop-blur-md sm:p-5">
                             <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
                             
-                            <div className="flex items-center justify-between mb-4 border-b border-white/5 pb-3">
+                            <div className="flex items-start justify-between gap-3 mb-4 border-b border-white/5 pb-3">
                                 <div className="flex items-center gap-2.5">
                                     <div className="p-2 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400">
                                         <Trophy className="h-4 w-4" />
                                     </div>
                                     <div>
-                                        <div className="flex items-center gap-2">
-                                            <h3 className="text-xs font-black text-white uppercase tracking-widest">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <h3 className="text-xs font-black text-white uppercase tracking-widest leading-tight">
                                                 UDL Historical Case Study & Form
                                             </h3>
-                                            <span className="px-1.5 py-0.5 rounded text-[8px] font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 uppercase tracking-wider">
+                                            <span className="shrink-0 px-1.5 py-0.5 rounded text-[8px] font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 uppercase tracking-wider">
                                                 Last Semester Benchmark
                                             </span>
                                         </div>
@@ -206,14 +340,14 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
                                     return (
                                         <div 
                                             key={p.schoolId} 
-                                            className="bg-slate-950/60 border border-white/5 rounded-2xl p-4 flex flex-col justify-between hover:border-emerald-500/30 transition-colors"
+                                            className="flex flex-col justify-between rounded-2xl border border-border/60 bg-background/40 p-4 transition-colors hover:border-emerald-500/30"
                                         >
                                             <div>
                                                 <div className="flex items-start justify-between gap-2 mb-2">
-                                                    <div>
-                                                        <div className="flex items-center gap-1.5">
-                                                            {team.badge && <span className="text-base">{team.badge}</span>}
-                                                            <h4 className="text-xs font-black text-white uppercase tracking-tight">{team.name}</h4>
+                                                    <div className="min-w-0">
+                                                        <div className="flex items-start gap-1.5">
+                                                            {team.badge && <span className="text-base leading-none">{team.badge}</span>}
+                                                            <h4 title={team.name} className="text-xs font-black text-white uppercase tracking-tight leading-tight break-words">{team.name}</h4>
                                                         </div>
                                                         <span className="text-[9px] font-bold text-emerald-400 uppercase tracking-widest">{team.title}</span>
                                                     </div>
@@ -240,7 +374,7 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
 
                                                 <div className="mb-2 text-[10px]">
                                                     <span className="text-slate-500 font-bold uppercase text-[8px] block mb-0.5">Last Semester Finish:</span>
-                                                    <span className="font-semibold text-slate-200 bg-white/5 px-2 py-0.5 rounded inline-block">
+                                                    <span className="inline-block rounded bg-muted/50 px-2 py-0.5 font-semibold text-foreground">
                                                         {team.lastSemesterFinish}
                                                     </span>
                                                 </div>
@@ -267,17 +401,16 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
                         </div>
                     )}
 
+                    {/* Markets flow into two balanced columns on desktop */}
+                    <div className={cn("lg:columns-2 lg:gap-6", activeTab !== "markets" && "hidden")}>
                     {/* Left Column: Main Markets */}
-                    <div className="lg:col-span-7 space-y-2">
+                    <div className="space-y-2 lg:contents">
 
                         {/* 1X2 Market */}
                         {renderMarketSection(match.sportType === 'football' ? "Full Time Result" : "Match Winner", <Target className="h-3.5 w-3.5" />, (
                             <div className="flex divide-x divide-white/5 h-20 overflow-x-auto custom-scrollbar">
                                 {participants.map((p, idx) => (
-                                    <div key={p.schoolId} className="flex-1 min-w-[80px] h-full relative group">
-                                        <div className="absolute top-2 left-1/2 -translate-x-1/2 text-[9px] font-black text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity uppercase truncate w-full text-center px-1">
-                                            {p.name.split(' ').map(w => w[0]).join('')}
-                                        </div>
+                                    <div key={p.schoolId} className="h-full min-w-[80px] flex-1">
                                         <OddsButton
                                             label={(idx + 1).toString()}
                                             odds={p.odd || match.odds[p.schoolId] || null}
@@ -296,10 +429,10 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
                                     </div>
                                 ))}
                                 {(match.sportType === "football" || match.sportType === "handball") && (
-                                    <div className="flex-1 min-w-[80px] h-full relative group">
+                                    <div className="h-full min-w-[80px] flex-1">
                                         <OddsButton
                                             label="X"
-                                            odds={match.odds?.["X"] || null}
+                                            odds={drawOdds}
                                             matchId={match.id}
                                             matchLabel={matchLabel}
                                             marketName="Match Winner"
@@ -348,7 +481,7 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
                         ), "Handicap")}
 
                         {/* Totals & Dynamic Lines */}
-                        {renderMarketSection("Total Match Points", <BarChart3 className="h-3.5 w-3.5" />, (
+                        {Object.keys(match.extendedOdds?.totalPoints || {}).length > 0 && renderMarketSection("Total Match Points", <BarChart3 className="h-3.5 w-3.5" />, (
                             <div className="flex flex-col">
                                 {Object.entries(match.extendedOdds?.totalPoints || {})
                                     .sort((a, b) => parseFloat(a[0].split(" ")[1]) - parseFloat(b[0].split(" ")[1]))
@@ -443,10 +576,10 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
                     </div>
 
                     {/* Right Column: Props & Exotic Markets */}
-                    <div className="lg:col-span-5 space-y-2">
+                    <div className="space-y-2 lg:contents">
 
                         {/* Winning Margin */}
-                        {renderMarketSection("Winning Margin", <BarChart3 className="h-3.5 w-3.5" />, (
+                        {Object.keys(match.extendedOdds?.winningMargin || {}).length > 0 && renderMarketSection("Winning Margin", <BarChart3 className="h-3.5 w-3.5" />, (
                             <div className="flex divide-x divide-white/5 h-16">
                                 {[
                                     { label: "1-10", odds: match.extendedOdds?.winningMargin?.["1-10"] },
@@ -476,7 +609,7 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
 
                         {/* Comeback Markets - Expanded */}
                         <div className="grid grid-cols-1 gap-4">
-                            {renderMarketSection("Comeback Win", <Zap className="h-3.5 w-3.5" />, (
+                            {Object.keys(match.extendedOdds?.comebackWin || {}).length > 0 && renderMarketSection("Comeback Win", <Zap className="h-3.5 w-3.5" />, (
                                 <div className="flex divide-x divide-white/5 h-16">
                                     {["Yes", "No"].map(val => (
                                         <div key={val} className="flex-1 h-full">
@@ -500,7 +633,7 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
                                 </div>
                             ), "Comeback Win")}
 
-                            {match.sportType === 'quiz' && renderMarketSection("Comeback Team", <Trophy className="h-3.5 w-3.5" />, (
+                            {match.sportType === 'quiz' && match.extendedOdds?.comebackTeam && renderMarketSection("Comeback Team", <Trophy className="h-3.5 w-3.5" />, (
                                 <div className="flex divide-x divide-white/5 h-16 overflow-x-auto custom-scrollbar">
                                     {participants.map((p, sIdx) => (
                                         <div key={p.schoolId} className="flex-1 min-w-[60px] h-full">
@@ -532,7 +665,7 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
                                 { key: 'perfectRound', name: 'Perfect Round', options: ['Yes', 'No'] },
                                 { key: 'shutoutRound', name: 'Shutout Round', options: ['Yes', 'No'] },
                                 { key: 'leadChanges', name: 'Lead Changes', options: ['Under 2.5', 'Over 2.5'] }
-                            ].map(prop => (
+                            ].filter(prop => match.extendedOdds?.[prop.key]).map(prop => (
                                 <div key={prop.key} className="w-full">
                                     {renderMarketSection(prop.name, <HelpCircle className="h-3.5 w-3.5" />, (
                                         <div className="flex divide-x divide-white/5 h-16">
@@ -564,7 +697,8 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
                         {/* Generic / AI-Generated Markets (Catch-All) */}
                         <div className="space-y-4">
                             {Object.entries(match.extendedOdds || {})
-                                .filter(([key]) => {
+                                .filter(([key, odds]) => {
+                                    if (!odds || typeof odds !== 'object') return false;
                                     // List of already handled market keys (case-insensitive or normalized)
                                     const handled = [
                                         'winningMargin', 'totalPoints', 'perfectRound', 'perfectRound1',
@@ -574,21 +708,23 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
                                         'comebackTeam', 'leadChanges', 'handicap', 'podium', 'h2h'
                                     ];
                                     const isRoundWinner = key.toLowerCase().includes('round') && key.toLowerCase().includes('winner');
-                                    return !handled.includes(key) && !isRoundWinner;
+                                    const isDuplicateResult = MAIN_RESULT_MARKET_KEYS.includes(normalizeMarketKey(key));
+                                    return !handled.includes(key) && !isRoundWinner && !isDuplicateResult;
                                 })
+                                .sort(([a], [b]) => getMarketSortIndex(a) - getMarketSortIndex(b))
                                 .map(([key, odds]) => {
-                                    if (!odds || typeof odds !== 'object') return null;
-                                    const marketTitle = key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
+                                    const marketTitle = getMarketTitle(key);
 
                                     return renderMarketSection(marketTitle, <Sparkles className="h-3.5 w-3.5 text-yellow-500" />, (
                                         <div className={cn(
-                                            "grid gap-px bg-white/5",
+                                            "grid gap-px bg-border/50",
                                             Object.keys(odds).length <= 2 ? "grid-cols-2" : "grid-cols-3"
                                         )}>
                                             {Object.entries(odds as Record<string, number>).map(([label, value]) => (
-                                                <div key={label} className="bg-[#0f1115]">
+                                                <div key={label} className="bg-card/40">
                                                     <OddsButton
                                                         label={label}
+                                                        displayLabel={compactLabel(label)}
                                                         odds={value}
                                                         matchId={match.id}
                                                         marketName={marketTitle}
@@ -600,7 +736,7 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
                                                         isLocked={isLocked}
                                                         tournamentName={match.tournamentName || undefined}
                                                         stage={match.stage}
-                                                        className="h-16 w-full bg-transparent border-0 hover:bg-white/[0.03]"
+                                                        className="h-16 w-full"
                                                     />
                                                 </div>
                                             ))}
@@ -610,14 +746,15 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
                             }
                         </div>
                     </div>
+                    </div>
                 </div>
 
                 {/* Info Footer */}
-                <div className="px-8 py-4 bg-slate-950/60 border-t border-white/5 flex items-center justify-between text-[9px] font-black text-slate-500 uppercase tracking-widest">
+                <div className="flex items-center justify-between border-t border-border/60 bg-background/80 px-4 py-3 text-[9px] font-black uppercase tracking-widest text-muted-foreground backdrop-blur-md sm:px-6">
                     <div className="flex items-center gap-4">
-                        <span className="flex items-center gap-1.5"><Zap className="h-3 w-3 text-accent fill-current" /> Instant Settlement</span>
+                                                    <span className="flex items-center gap-1.5"><Zap className="h-3 w-3 fill-current text-amber-400" /> Instant settlement</span>
                     </div>
-                    <span>Virtual Sports © 2024</span>
+                    <span>Virtual Sports © 2026</span>
                 </div>
             </div>
         </div>
@@ -632,16 +769,108 @@ interface MatchDetailsModalProps {
     checkIsCorrelated?: (matchId: string, marketName: string) => boolean;
 }
 
+/**
+ * Normalizes a market label so the dedicated result section and the extended
+ * odds payload can be compared regardless of casing, spacing or punctuation.
+ */
+function normalizeMarketKey(name: string): string {
+    return name
+        .toLowerCase()
+        .replace(/[^a-z0-9.]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+}
+
+/** Keeps already-formatted labels (Over/Under, Half-Time / Full-Time) intact. */
+function getMarketTitle(key: string): string {
+    return key
+        .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+        .replace(/_/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .replace(/^./, char => char.toUpperCase())
+}
+
+// The main result section renders these itself, so they must not be repeated
+// by the extended-markets catch-all.
+const MAIN_RESULT_MARKET_KEYS = [
+    "match winner",
+    "full time result",
+    "match result",
+    "match result 1x2",
+    "1x2",
+]
+
+// Human-friendly ordering instead of Postgres' jsonb key order.
+const MARKET_ORDER = [
+    "double chance",
+    "draw no bet",
+    "both teams to score",
+    "clean sheet",
+    "handicap betting",
+    "no goal",
+    "odd even goals",
+    "over under 0.5 goals",
+    "over under 1.5 goals",
+    "over under 2.5 goals",
+    "over under 3.5 goals",
+    "team over under goals",
+    "half time full time",
+]
+
+function getMarketSortIndex(key: string): number {
+    const index = MARKET_ORDER.indexOf(normalizeMarketKey(key))
+    return index === -1 ? MARKET_ORDER.length : index
+}
+
+const OVER_UNDER_DESCRIPTION = "Bet on the combined number of goals in the match. Over 2.5 wins with 3 or more goals; Under 2.5 wins with 2 or fewer. 0-0 counts as under every line."
+const TEAM_OVER_UNDER_DESCRIPTION = "An over/under line for one team only. Back that team to score more (Over) or fewer (Under) than the stated number of goals."
+
 const MARKET_DESCRIPTIONS: Record<string, string> = {
-    "Match Winner": "Pick the overall winner of the contest.",
-    "Full Time Result": "Predict the outcome of the match at full time (Home win, Draw, or Away win).",
-    "Handicap": "A point spread applied to the final score to level the playing field between competitors.",
-    "Total Points": "Bet on whether the combined total points/goals will be Over or Under a specific value.",
-    "Winning Margin": "The point difference between the winner and the 1st runner-up.",
-    "Comeback Team": "Pick a specific competitor to win after being behind during the match.",
-    "Lead Changes": "Will the lead change hands more than expected throughout the match?",
-    "First Bonus": "Predict which competitor will earn the first advantage or bonus points.",
-    "Podium Finish": "Predict if the selected competitor will finish in the top 3 (Gold, Silver, or Bronze).",
-    "Perfect Round": "A period where a competitor performs without any registered errors.",
-    "Shutout Round": "A period where at least one competitor fails to score any points."
-};
+    "match winner": "Pick the winner of the contest. For football, 1 = first team, X = draw, 2 = second team.",
+    "full time result": "Predict the result after normal time: 1 (first team win), X (draw) or 2 (second team win). UDL fixtures are 10-15 minutes, so prices expect few goals and plenty of draws.",
+    "match result 1x2": "Predict the result after normal time: 1 (first team win), X (draw) or 2 (second team win). Same market as Full Time Result.",
+    "handicap": "A virtual head start is applied to one side. The bet settles on the score after the handicap is added, so a team can win the bet without winning the match.",
+    "point spread handicap": "A virtual head start is applied to one side. The bet settles on the score after the spread is added.",
+    "handicap betting": "One team starts -1 goal and the other +1. Back the team you expect to cover the handicap, or the handicap draw after the adjustment.",
+    "total points": "Bet Over or Under on the combined score of both teams against the stated line.",
+    "total match points": "Bet Over or Under on the combined score of both teams against the stated line.",
+    "winning margin": "Predict how many points/goals the winner will win by: a narrow 1-10, a clear 11-25, or a blowout of 26+.",
+    "double chance": "Covers two of the three possible results in one bet: 1X (first team wins or draws), 12 (either team wins) or X2 (draw or second team wins).",
+    "both teams to score": "Yes wins if both teams score at least once. No wins if at least one team fails to score.",
+    "draw no bet": "Back a team to win, but if the match ends level your stake is refunded instead of losing.",
+    "clean sheet": "Back a team to concede nothing: the opponent must not score for the bet to win.",
+    "odd even goals": "Will the total number of goals be odd or even? A 0-0 score counts as even.",
+    "team over under goals": TEAM_OVER_UNDER_DESCRIPTION,
+    "half time full time": "Predict the leader at half-time and the final winner. 1/1 means the first team leads at the break and wins; X/2 means a half-time draw with the second team winning, and so on.",
+    "no goal": "0-0 wins if the match ends goalless. Any Goal wins once at least one goal is scored.",
+    "comeback win": "Will a team win after trailing at some point in the match? Yes or No.",
+    "comeback team": "Pick which competitor will come from behind to win.",
+    "perfect round": "Will a competitor complete a round without registering a single error?",
+    "shutout round": "Will at least one competitor fail to score any points in a round?",
+    "lead changes": "Bet on how often the lead changes hands during the match. Under 2.5 means two or fewer changes; Over 2.5 means three or more.",
+    "first bonus": "Predict which competitor will claim the first bonus points or advantage of the match.",
+    "late surge": "Back the competitor who scores the most in the closing stages of the match.",
+    "highest scoring round": "Pick the round that produces the highest combined score.",
+    "podium finish": "Back a competitor to finish in the top three (Gold, Silver or Bronze).",
+    "head to head": "Which of these two competitors comes out on top in their direct matchup?",
+    "round winner": "Back the competitor who wins that individual round of the contest.",
+}
+
+function getMarketDescription(name: string): string {
+    const key = normalizeMarketKey(name)
+    const exact = MARKET_DESCRIPTIONS[key]
+    if (exact) return exact
+    if (/^over under \d/.test(key)) return OVER_UNDER_DESCRIPTION
+    if (/^team over under/.test(key)) return TEAM_OVER_UNDER_DESCRIPTION
+    if (/round \d+ winner/.test(key)) return MARKET_DESCRIPTIONS["round winner"]
+    return `Bet on "${name}". The selection settles on the official result once the fixture is completed.`
+}
+
+// Power ranking across every UDL department, derived from overall rating.
+const UDL_POWER_RANKS: Record<string, number> = Object.values(UDL_TEAMS)
+    .sort((a, b) => b.overallRating - a.overallRating)
+    .reduce((ranks, team, index) => {
+        ranks[team.id] = index + 1
+        return ranks
+    }, {} as Record<string, number>)

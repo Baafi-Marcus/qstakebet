@@ -353,17 +353,17 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
     })
 
     return (
-        <div className="max-w-7xl mx-auto px-2 md:px-4 py-4 md:py-8 h-[calc(100vh-6rem)] flex flex-col md:flex-row gap-4 md:gap-6 relative">
+        <div className="max-w-7xl mx-auto px-2 md:px-4 py-3 h-[calc(100dvh-10rem-env(safe-area-inset-bottom,0px))] flex flex-col gap-3 md:h-[calc(100dvh-12rem)] md:flex-row md:gap-6 md:py-6 lg:h-[calc(100dvh-7rem)]">
             
             {/* Sidebar Columns */}
             <div className={cn("w-full md:w-80 flex flex-col gap-4 shrink-0 h-full", mobileView === "chat" ? "hidden md:flex" : "flex")}>
                 
                 {/* Custom/Global Tabs Switcher */}
-                <div className="flex bg-slate-900/50 p-1 border border-white/5 rounded-2xl">
+                <div className="flex bg-muted/40 p-1 border border-border/50 rounded-2xl">
                     <button
                         onClick={() => setSidebarTab("global")}
                         className={`flex-1 py-2 text-xs font-black uppercase tracking-wider rounded-xl transition-all ${
-                            sidebarTab === "global" ? "bg-primary text-white shadow" : "text-slate-400 hover:text-white"
+                            sidebarTab === "global" ? "brand-gradient text-white shadow" : "text-muted-foreground hover:text-foreground"
                         }`}
                     >
                         Global Channels
@@ -371,7 +371,7 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
                     <button
                         onClick={() => setSidebarTab("custom")}
                         className={`flex-1 py-2 text-xs font-black uppercase tracking-wider rounded-xl transition-all ${
-                            sidebarTab === "custom" ? "bg-primary text-white shadow" : "text-slate-400 hover:text-white"
+                            sidebarTab === "custom" ? "brand-gradient text-white shadow" : "text-muted-foreground hover:text-foreground"
                         }`}
                     >
                         My Groups
@@ -379,7 +379,7 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
                 </div>
 
                 {/* Rooms selection drawer */}
-                <div className="flex-1 bg-slate-900 border border-white/5 p-4 rounded-3xl overflow-y-auto no-scrollbar flex flex-col justify-between gap-4">
+                <div className="flex-1 bg-card border border-border/50 p-4 rounded-3xl overflow-y-auto no-scrollbar flex flex-col justify-between gap-4">
                     <div className="space-y-4">
                         {sidebarTab === "global" ? (
                             <div className="flex flex-col gap-2">
@@ -393,8 +393,8 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
                                         }}
                                         className={`w-full text-left p-4 rounded-2xl border transition-all ${
                                             activeId === ch.id
-                                                ? "bg-primary/10 border-primary/30 text-white"
-                                                : "bg-slate-950/50 border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-950"
+                                                ? "bg-primary/10 border-primary/30 text-foreground"
+                                                : "bg-background/60 border-transparent text-muted-foreground hover:text-foreground/90 hover:bg-background"
                                         }`}
                                     >
                                         <div className="font-extrabold text-sm flex items-center gap-1.5">
@@ -406,7 +406,7 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
                                                 </span>
                                             )}
                                         </div>
-                                        <div className="text-[10px] text-slate-500 mt-1 font-semibold leading-normal">
+                                        <div className="text-[10px] text-muted-foreground mt-1 font-semibold leading-normal">
                                             {ch.desc}
                                         </div>
                                     </button>
@@ -425,8 +425,8 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
                                             }}
                                             className={`w-full text-left p-4 rounded-2xl border transition-all ${
                                                 activeId === room.id
-                                                    ? "bg-primary/10 border-primary/30 text-white"
-                                                    : "bg-slate-950/50 border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-950"
+                                                    ? "bg-primary/10 border-primary/30 text-foreground"
+                                                    : "bg-background/60 border-transparent text-muted-foreground hover:text-foreground/90 hover:bg-background"
                                             }`}
                                         >
                                             <div className="font-extrabold text-sm flex items-center justify-between gap-1.5">
@@ -445,13 +445,13 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
                                                     <Lock className="h-3 w-3 text-amber-500/80 shrink-0" />
                                                 )}
                                             </div>
-                                            <div className="text-[9px] text-slate-500 mt-1 font-black uppercase tracking-wider">
+                                            <div className="text-[9px] text-muted-foreground mt-1 font-black uppercase tracking-wider">
                                                 Code: {room.inviteCode}
                                             </div>
                                         </button>
                                     ))
                                 ) : (
-                                    <div className="text-center py-8 text-slate-600 text-xs font-semibold leading-relaxed">
+                                    <div className="text-center py-8 text-muted-foreground/70 text-xs font-semibold leading-relaxed">
                                         No custom groups joined yet. Create one or ask friends for an invite code!
                                     </div>
                                 )}
@@ -461,16 +461,16 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
 
                     {/* Room creation actions */}
                     {sidebarTab === "custom" && (
-                        <div className="flex gap-2 pt-4 border-t border-white/5">
+                        <div className="flex gap-2 pt-4 border-t border-border/50">
                             <button
                                 onClick={() => setIsJoiningModal(true)}
-                                className="flex-1 py-3 border border-white/5 bg-slate-950/50 hover:bg-slate-950 hover:text-white transition-all text-xs font-bold text-slate-400 rounded-2xl cursor-pointer"
+                                className="flex-1 py-3 border border-border/50 bg-background/60 hover:bg-background hover:text-foreground transition-all text-xs font-bold text-muted-foreground rounded-2xl cursor-pointer"
                             >
                                 Join Group
                             </button>
                             <button
                                 onClick={() => setIsCreatingModal(true)}
-                                className="flex-1 py-3 bg-primary hover:bg-primary/90 text-white text-xs font-black uppercase tracking-wider rounded-2xl transition-standard hover:-translate-y-0.5 flex items-center justify-center gap-1.5 cursor-pointer"
+                                className="brand-gradient flex-1 items-center justify-center gap-1.5 rounded-2xl py-3 text-xs font-black uppercase tracking-wider text-white shadow-lg shadow-primary/25 transition-standard hover:-translate-y-0.5 cursor-pointer"
                             >
                                 <Plus className="h-3.5 w-3.5" /> Create
                             </button>
@@ -479,10 +479,10 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
                 </div>
 
                 {/* Users school badge display */}
-                <div className="bg-slate-900 border border-white/5 p-4 rounded-3xl flex items-center justify-between shrink-0">
+                <div className="bg-card border border-border/50 p-4 rounded-3xl flex items-center justify-between shrink-0">
                     <div>
-                        <div className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">School Badge</div>
-                        <div className="text-sm font-black text-white mt-0.5">
+                        <div className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">School Badge</div>
+                        <div className="text-sm font-black text-foreground mt-0.5">
                             {almaMater ? almaMater : (
                                 <button
                                     onClick={openBadgeModal}
@@ -503,20 +503,20 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
             </div>
 
             {/* Chat Board Area */}
-            <div className={cn("flex-1 flex flex-col bg-slate-900 border border-white/5 rounded-3xl overflow-hidden h-full", mobileView === "sidebar" ? "hidden md:flex" : "flex")}>
+            <div className={cn("flex-1 flex flex-col bg-card border border-border/50 rounded-3xl overflow-hidden h-full", mobileView === "sidebar" ? "hidden md:flex" : "flex")}>
                 
                 {/* Room/Channel Header */}
-                <div className="bg-slate-950 border-b border-white/5 px-4 md:px-6 py-4 flex items-center justify-between shrink-0">
+                <div className="flex shrink-0 items-center justify-between border-b border-border/50 bg-muted/30 px-4 py-4 md:px-6">
                     <div className="min-w-0 flex-1 pr-4 flex items-center">
                         {/* Mobile Back Button */}
                         <button
                             onClick={() => setMobileView("sidebar")}
-                            className="mr-3 p-2 hover:bg-white/5 rounded-xl text-slate-400 hover:text-white transition-colors md:hidden cursor-pointer"
+                            className="mr-3 p-2 hover:bg-accent rounded-xl text-muted-foreground hover:text-foreground transition-colors md:hidden cursor-pointer"
                         >
                             <ArrowLeft className="h-5 w-5" />
                         </button>
                         <div className="min-w-0 flex-1">
-                            <h3 className="font-extrabold text-md text-white flex items-center gap-1.5 truncate">
+                            <h3 className="font-extrabold text-md text-foreground flex items-center gap-1.5 truncate">
                                 {isCustomRoomActive ? (
                                     <>
                                         <Users className="h-5 w-5 text-primary/80 shrink-0" />
@@ -529,7 +529,7 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
                                     </>
                                 )}
                             </h3>
-                            <p className="text-slate-500 text-[10px] font-semibold mt-0.5 truncate">
+                            <p className="text-muted-foreground text-[10px] font-semibold mt-0.5 truncate">
                                 {isCustomRoomActive 
                                     ? `Created Group • Share code: ${activeRoomDetails?.inviteCode}` 
                                     : GLOBAL_CHANNELS.find(c => c.id === activeId)?.desc
@@ -544,7 +544,7 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
                                 {/* Copy code button */}
                                 <button
                                     onClick={copyInviteCode}
-                                    className="p-2 border border-white/5 hover:border-white/10 hover:text-white rounded-xl text-slate-400 text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                                    className="p-2 border border-border/50 hover:border-border/70 hover:text-foreground rounded-xl text-muted-foreground text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                                 >
                                     {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
                                     <span className="hidden xs:inline">{activeRoomDetails?.inviteCode}</span>
@@ -555,8 +555,8 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
                                     onClick={() => setShowRankings(!showRankings)}
                                     className={`p-2 border rounded-xl text-xs flex items-center gap-1.5 transition-standard hover:-translate-y-0.5 cursor-pointer ${
                                         showRankings
-                                            ? "bg-primary border-primary text-white shadow-md"
-                                            : "border-white/5 hover:border-white/10 text-slate-400 hover:text-white"
+                                            ? "brand-gradient border-transparent text-white shadow-md"
+                                            : "border-border/50 hover:border-border/70 text-muted-foreground hover:text-foreground"
                                     }`}
                                 >
                                     <Trophy className="h-3.5 w-3.5" />
@@ -564,7 +564,7 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
                                 </button>
                             </>
                         )}
-                        <div className="hidden xs:flex items-center gap-1.5 text-slate-500 text-[10px] uppercase font-black shrink-0 pl-2">
+                        <div className="hidden xs:flex items-center gap-1.5 text-muted-foreground text-[10px] uppercase font-black shrink-0 pl-2">
                             <RefreshCw className="h-3 w-3 animate-spin text-primary/80" />
                             <span>Live</span>
                         </div>
@@ -583,7 +583,7 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
                                     key={msg.id}
                                     className={`flex flex-col max-w-[85%] ${isMe ? "self-end items-end" : "self-start items-start"}`}
                                 >
-                                    <div className="flex items-center gap-2 mb-1 text-[10px] font-bold text-slate-400">
+                                    <div className="flex items-center gap-2 mb-1 text-[10px] font-bold text-muted-foreground">
                                         <span>{msg.username || "Anonymous"}</span>
                                         {acronym && (
                                             <span className="bg-primary/10 text-primary/80 border border-primary/20 px-1.5 py-0.5 rounded text-[8px] font-black tracking-wide">
@@ -593,8 +593,8 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
                                     </div>
                                     <div className={`p-4 rounded-3xl text-sm leading-relaxed ${
                                         isMe 
-                                            ? "bg-primary text-white rounded-tr-none" 
-                                            : "bg-slate-950 text-slate-200 rounded-tl-none border border-white/5"
+                                            ? "brand-gradient text-white rounded-tr-none" 
+                                            : "bg-background text-foreground/90 rounded-tl-none border border-border/50"
                                     }`}>
                                         {msg.message}
                                     </div>
@@ -604,14 +604,14 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
                     ) : (
                         <div className="my-auto text-center py-8">
                             <MessageSquare className="h-8 w-8 text-primary/30 mx-auto mb-2" />
-                            <p className="text-slate-500 text-xs font-semibold">Tavern is quiet... Drop a banter post first!</p>
+                            <p className="text-muted-foreground text-xs font-semibold">Tavern is quiet... Drop a banter post first!</p>
                         </div>
                     )}
                     <div ref={messagesEndRef} />
                 </div>
 
                 {/* Chat input box */}
-                <div className="p-4 bg-slate-950 border-t border-white/5 shrink-0">
+                <div className="shrink-0 border-t border-border/50 bg-muted/30 p-4">
                     <form onSubmit={handleSendMessage} className="flex gap-2">
                         <input
                             type="text"
@@ -619,12 +619,12 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
                             value={inputMessage}
                             onChange={(e) => setInputMessage(e.target.value)}
                             disabled={isPending}
-                            className="flex-1 bg-slate-900 border border-white/5 px-4 py-3 rounded-2xl text-sm placeholder-slate-500 focus:outline-none focus:border-primary/50 text-white"
+                            className="flex-1 bg-card border border-border/50 px-4 py-3 rounded-2xl text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary/50 text-foreground"
                         />
                         <button
                             type="submit"
                             disabled={isPending || !inputMessage.trim()}
-                            className="bg-primary text-white h-11 w-11 rounded-2xl flex items-center justify-center hover:bg-primary/90 transition-standard disabled:bg-slate-900 disabled:text-slate-700 disabled:border-white/5 border border-transparent shrink-0 cursor-pointer"
+                            className="brand-gradient text-white h-11 w-11 rounded-2xl flex items-center justify-center hover:bg-primary/90 transition-standard disabled:bg-card disabled:text-muted-foreground/50 disabled:border-border/50 border border-transparent shrink-0 cursor-pointer"
                         >
                             <Send className="h-4 w-4" />
                         </button>
@@ -635,25 +635,25 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
 
             {/* Sliding Group Leaderboard Panel */}
             {showRankings && isCustomRoomActive && (
-                <div className="absolute top-0 right-4 bottom-0 w-80 bg-slate-900 border-l border-white/5 rounded-r-3xl z-40 p-5 flex flex-col gap-6">
-                    <div className="flex items-center justify-between border-b border-white/5 pb-4">
-                        <h4 className="font-extrabold text-md text-white flex items-center gap-2">
+                <div className="absolute top-0 right-4 bottom-0 w-80 bg-card border-l border-border/50 rounded-r-3xl z-40 p-5 flex flex-col gap-6">
+                    <div className="flex items-center justify-between border-b border-border/50 pb-4">
+                        <h4 className="font-extrabold text-md text-foreground flex items-center gap-2">
                             <Trophy className="h-4.5 w-4.5 text-yellow-400" /> Member Rankings
                         </h4>
                         <button 
                             onClick={() => setShowRankings(false)} 
-                            className="text-slate-500 hover:text-white p-1 hover:bg-white/5 rounded-full transition-colors cursor-pointer"
+                            className="text-muted-foreground hover:text-foreground p-1 hover:bg-accent rounded-full transition-colors cursor-pointer"
                         >
                             <X className="h-4.5 w-4.5" />
                         </button>
                     </div>
 
                     {/* Weekly vs Overall Tab switch */}
-                    <div className="flex bg-slate-950 p-1 border border-white/5 rounded-xl shrink-0">
+                    <div className="flex bg-background p-1 border border-border/50 rounded-xl shrink-0">
                         <button
                             onClick={() => setRankingsTab("weekly")}
                             className={`flex-1 py-1.5 text-[10px] font-black uppercase tracking-wider rounded-lg transition-all ${
-                                rankingsTab === "weekly" ? "bg-primary text-white" : "text-slate-500 hover:text-slate-300"
+                                rankingsTab === "weekly" ? "brand-gradient text-white" : "text-muted-foreground hover:text-foreground/80"
                             }`}
                         >
                             GW Points
@@ -661,7 +661,7 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
                         <button
                             onClick={() => setRankingsTab("overall")}
                             className={`flex-1 py-1.5 text-[10px] font-black uppercase tracking-wider rounded-lg transition-all ${
-                                rankingsTab === "overall" ? "bg-primary text-white" : "text-slate-500 hover:text-slate-300"
+                                rankingsTab === "overall" ? "brand-gradient text-white" : "text-muted-foreground hover:text-foreground/80"
                             }`}
                         >
                             Overall
@@ -685,10 +685,10 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
                                             isFirst 
                                                 ? "bg-yellow-500/5 border-yellow-500/20" 
                                                 : isSecond 
-                                                ? "bg-slate-400/5 border-slate-400/20" 
+                                                ? "bg-muted/40 border-border/60" 
                                                 : isThird 
                                                 ? "bg-amber-700/5 border-amber-700/20" 
-                                                : "bg-slate-950/40 border-transparent"
+                                                : "bg-background/50 border-transparent"
                                         }`}
                                     >
                                         <div className="flex items-center gap-3 min-w-0">
@@ -697,15 +697,15 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
                                                 {isFirst ? (
                                                     <Award className="h-5 w-5 text-yellow-400" />
                                                 ) : isSecond ? (
-                                                    <Award className="h-5 w-5 text-slate-300" />
+                                                    <Award className="h-5 w-5 text-foreground/80" />
                                                 ) : isThird ? (
                                                     <Award className="h-5 w-5 text-amber-600" />
                                                 ) : (
-                                                    <span className="text-slate-500">{idx + 1}</span>
+                                                    <span className="text-muted-foreground">{idx + 1}</span>
                                                 )}
                                             </div>
                                             <div className="min-w-0">
-                                                <div className="font-extrabold text-xs text-white truncate">{rank.name}</div>
+                                                <div className="font-extrabold text-xs text-foreground truncate">{rank.name}</div>
                                                 {acronym && (
                                                     <div className="text-[9px] font-black uppercase text-primary/80 tracking-wider mt-0.5">
                                                         {acronym}
@@ -713,14 +713,14 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
                                                 )}
                                             </div>
                                         </div>
-                                        <div className="font-mono font-black text-xs text-white">
+                                        <div className="font-mono font-black text-xs text-foreground">
                                             {points} pts
                                         </div>
                                     </div>
                                 )
                             })
                         ) : (
-                            <div className="text-center py-10 text-xs text-slate-600 font-semibold">
+                            <div className="text-center py-10 text-xs text-muted-foreground/70 font-semibold">
                                 Loading group members list...
                             </div>
                         )}
@@ -732,28 +732,28 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
             {isCreatingModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
                     <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setIsCreatingModal(false)} />
-                    <div className="relative bg-slate-900 border border-white/10 rounded-[2rem] p-6 w-full max-w-sm shadow-2xl ">
+                    <div className="relative bg-card border border-border/70 rounded-[2rem] p-6 w-full max-w-sm shadow-2xl ">
                         <div className="flex flex-col gap-5">
                             <div>
-                                <h3 className="font-russo uppercase tracking-wider text-white text-md">Create Group</h3>
-                                <p className="text-[10px] text-slate-500 mt-1 font-semibold leading-normal">Build your private betting room and invite friends to share tips and banter.</p>
+                                <h3 className="font-russo uppercase tracking-wider text-foreground text-md">Create Group</h3>
+                                <p className="text-[10px] text-muted-foreground mt-1 font-semibold leading-normal">Build your private betting room and invite friends to share tips and banter.</p>
                             </div>
                             <form onSubmit={handleCreateRoom} className="space-y-4">
                                 <div>
-                                    <label className="text-[9px] uppercase font-black text-slate-500 tracking-wider">Group Name</label>
+                                    <label className="text-[9px] uppercase font-black text-muted-foreground tracking-wider">Group Name</label>
                                     <input
                                         type="text"
                                         required
                                         value={newRoomName}
                                         onChange={(e) => setNewRoomName(e.target.value)}
                                         placeholder="e.g. Accra Aca Boys"
-                                        className="w-full mt-1 px-4 py-3 rounded-xl bg-slate-950 border border-white/5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-primary/50"
+                                        className="w-full mt-1 px-4 py-3 rounded-xl bg-background border border-border/50 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary/50"
                                     />
                                 </div>
-                                <div className="flex items-center justify-between bg-slate-950 p-4 rounded-xl border border-white/5">
+                                <div className="flex items-center justify-between bg-background p-4 rounded-xl border border-border/50">
                                     <div>
-                                        <div className="text-[10px] font-black uppercase text-slate-300">Public Access</div>
-                                        <div className="text-[8px] font-semibold text-slate-500 uppercase tracking-wide mt-0.5">Let anyone join this group</div>
+                                        <div className="text-[10px] font-black uppercase text-foreground/80">Public Access</div>
+                                        <div className="text-[8px] font-semibold text-muted-foreground uppercase tracking-wide mt-0.5">Let anyone join this group</div>
                                     </div>
                                     <input 
                                         type="checkbox" 
@@ -766,14 +766,14 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
                                     <button 
                                         type="button" 
                                         onClick={() => setIsCreatingModal(false)} 
-                                        className="flex-1 py-3 border border-white/5 hover:bg-white/5 hover:text-white transition-all text-xs font-bold text-slate-500 rounded-xl cursor-pointer"
+                                        className="flex-1 py-3 border border-border/50 hover:bg-accent hover:text-foreground transition-all text-xs font-bold text-muted-foreground rounded-xl cursor-pointer"
                                     >
                                         Cancel
                                     </button>
                                     <button 
                                         type="submit" 
                                         disabled={isPending}
-                                        className="flex-1 py-3 bg-primary hover:bg-primary/90 text-white text-xs font-black uppercase tracking-wider rounded-xl transition-standard hover:-translate-y-0.5 cursor-pointer"
+                                        className="flex-1 py-3 bg-primary hover:bg-primary/90 text-foreground text-xs font-black uppercase tracking-wider rounded-xl transition-standard hover:-translate-y-0.5 cursor-pointer"
                                     >
                                         {isPending ? "Creating..." : "Create Room"}
                                     </button>
@@ -788,15 +788,15 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
             {isJoiningModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
                     <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setIsJoiningModal(false)} />
-                    <div className="relative bg-slate-900 border border-white/10 rounded-[2rem] p-6 w-full max-w-sm shadow-2xl ">
+                    <div className="relative bg-card border border-border/70 rounded-[2rem] p-6 w-full max-w-sm shadow-2xl ">
                         <div className="flex flex-col gap-5">
                             <div>
-                                <h3 className="font-russo uppercase tracking-wider text-white text-md">Join Group</h3>
-                                <p className="text-[10px] text-slate-500 mt-1 font-semibold leading-normal">Enter the 6-character alphanumeric invite code to join a custom room.</p>
+                                <h3 className="font-russo uppercase tracking-wider text-foreground text-md">Join Group</h3>
+                                <p className="text-[10px] text-muted-foreground mt-1 font-semibold leading-normal">Enter the 6-character alphanumeric invite code to join a custom room.</p>
                             </div>
                             <form onSubmit={handleJoinRoom} className="space-y-4">
                                 <div>
-                                    <label className="text-[9px] uppercase font-black text-slate-500 tracking-wider">Invite Code</label>
+                                    <label className="text-[9px] uppercase font-black text-muted-foreground tracking-wider">Invite Code</label>
                                     <input
                                         type="text"
                                         required
@@ -804,21 +804,21 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
                                         onChange={(e) => setJoinCodeInput(e.target.value)}
                                         placeholder="e.g. A3B8C9"
                                         maxLength={6}
-                                        className="w-full mt-1 px-4 py-3 rounded-xl bg-slate-950 border border-white/5 text-sm text-center font-mono font-black uppercase text-primary/80 placeholder-slate-700 tracking-widest focus:outline-none focus:border-primary/50 text-white"
+                                        className="w-full mt-1 px-4 py-3 rounded-xl bg-background border border-border/50 text-sm text-center font-mono font-black uppercase text-primary/80 placeholder:text-muted-foreground/40 tracking-widest focus:outline-none focus:border-primary/50 text-foreground"
                                     />
                                 </div>
                                 <div className="flex gap-2 pt-2">
                                     <button 
                                         type="button" 
                                         onClick={() => setIsJoiningModal(false)} 
-                                        className="flex-1 py-3 border border-white/5 hover:bg-white/5 hover:text-white transition-all text-xs font-bold text-slate-500 rounded-xl cursor-pointer"
+                                        className="flex-1 py-3 border border-border/50 hover:bg-accent hover:text-foreground transition-all text-xs font-bold text-muted-foreground rounded-xl cursor-pointer"
                                     >
                                         Cancel
                                     </button>
                                     <button 
                                         type="submit" 
                                         disabled={isPending}
-                                        className="flex-1 py-3 bg-primary hover:bg-primary/90 text-white text-xs font-black uppercase tracking-wider rounded-xl transition-standard hover:-translate-y-0.5 cursor-pointer"
+                                        className="flex-1 py-3 bg-primary hover:bg-primary/90 text-foreground text-xs font-black uppercase tracking-wider rounded-xl transition-standard hover:-translate-y-0.5 cursor-pointer"
                                     >
                                         {isPending ? "Joining..." : "Join"}
                                     </button>
@@ -833,11 +833,11 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
             {isBadgeModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
                     <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setIsBadgeModal(false)} />
-                    <div className="relative bg-slate-900 border border-white/10 rounded-[2rem] p-6 w-full max-w-sm shadow-2xl ">
+                    <div className="relative bg-card border border-border/70 rounded-[2rem] p-6 w-full max-w-sm shadow-2xl ">
                         <div className="flex flex-col gap-4">
                             <div>
-                                <h3 className="font-russo uppercase tracking-wider text-white text-md">Choose Your School</h3>
-                                <p className="text-[10px] text-slate-500 mt-1 font-semibold leading-normal">
+                                <h3 className="font-russo uppercase tracking-wider text-foreground text-md">Choose Your School</h3>
+                                <p className="text-[10px] text-muted-foreground mt-1 font-semibold leading-normal">
                                     Pick your alma mater to earn your school badge across chat and the leaderboard.
                                 </p>
                             </div>
@@ -847,18 +847,18 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
                                 value={schoolSearch}
                                 onChange={(e) => setSchoolSearch(e.target.value)}
                                 placeholder="Search school or region..."
-                                className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-white/5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-primary/50"
+                                className="w-full px-4 py-3 rounded-xl bg-background border border-border/50 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary/50"
                             />
 
                             {badgeError && (
                                 <p className="text-[11px] font-bold text-red-400">{badgeError}</p>
                             )}
 
-                            <div className="max-h-64 overflow-y-auto divide-y divide-white/5 border border-white/5 rounded-xl bg-slate-950/50">
+                            <div className="max-h-64 overflow-y-auto divide-y divide-border/50 border border-border/50 rounded-xl bg-background/60">
                                 {!schoolsList ? (
-                                    <div className="px-4 py-8 text-center text-xs text-slate-500 font-semibold">Loading schools...</div>
+                                    <div className="px-4 py-8 text-center text-xs text-muted-foreground font-semibold">Loading schools...</div>
                                 ) : filteredSchools.length === 0 ? (
-                                    <div className="px-4 py-8 text-center text-xs text-slate-500 font-semibold">No schools match your search.</div>
+                                    <div className="px-4 py-8 text-center text-xs text-muted-foreground font-semibold">No schools match your search.</div>
                                 ) : (
                                     filteredSchools.map((s) => (
                                         <button
@@ -868,11 +868,11 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
                                             className={`w-full px-4 py-3 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
                                                 almaMater === s.name
                                                     ? "bg-primary/20"
-                                                    : "hover:bg-white/5"
+                                                    : "hover:bg-accent"
                                             } disabled:opacity-50`}
                                         >
-                                            <span className="text-sm font-bold text-white truncate">{s.name}</span>
-                                            <span className="text-[9px] uppercase font-black text-slate-500 tracking-wider shrink-0">{s.region}</span>
+                                            <span className="text-sm font-bold text-foreground truncate">{s.name}</span>
+                                            <span className="text-[9px] uppercase font-black text-muted-foreground tracking-wider shrink-0">{s.region}</span>
                                         </button>
                                     ))
                                 )}
@@ -881,7 +881,7 @@ export function ChatClient({ initialMessages, currentUser, activeGameWeek }: Cha
                             <button
                                 type="button"
                                 onClick={() => setIsBadgeModal(false)}
-                                className="w-full py-3 border border-white/5 hover:bg-white/5 hover:text-white transition-all text-xs font-bold text-slate-500 rounded-xl cursor-pointer"
+                                className="w-full py-3 border border-border/50 hover:bg-accent hover:text-foreground transition-all text-xs font-bold text-muted-foreground rounded-xl cursor-pointer"
                             >
                                 Cancel
                             </button>

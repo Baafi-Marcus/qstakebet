@@ -62,16 +62,16 @@ export default function AdminRegisterPage() {
         <div className="min-h-screen bg-background flex items-center justify-center p-4">
             <div className="w-full max-w-md">
                 <div className="text-center mb-10">
-                    <div className="inline-flex p-4 rounded-3xl bg-orange-500/10 border border-orange-500/20 mb-6 group hover:scale-110 transition-transform">
-                        <ShieldCheck className="h-10 w-10 text-orange-400" />
+                    <div className="brand-gradient mb-6 inline-flex rounded-2xl p-4 text-white shadow-lg shadow-primary/25">
+                        <ShieldCheck className="h-9 w-9" />
                     </div>
-                    <h1 className="text-3xl font-black text-foreground uppercase tracking-tighter">Admin Induction</h1>
+                    <h1 className="font-russo text-2xl uppercase tracking-tight text-foreground md:text-3xl">Admin Induction</h1>
                     <p className="text-muted-foreground text-xs font-bold uppercase tracking-widest mt-2">Authorized Personnel Only</p>
                 </div>
 
-                <div className="bg-card/50 backdrop-blur-3xl border border-border/50 rounded-[2.5rem] p-10 shadow-2xl relative overflow-hidden">
+                <div className="relative overflow-hidden rounded-3xl border border-border/60 bg-card/60 p-6 shadow-xl md:p-8">
                     {/* Decorative Gradient */}
-                    <div className="absolute top-0 right-0 w-32 h-32 bg-orange-500/5 blur-[80px] -mr-16 -mt-16" />
+                    <div className="pointer-events-none absolute -right-16 -top-16 h-32 w-32 bg-primary/10 blur-[80px]" />
 
                     {error && (
                         <div className="mb-8 p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center gap-3 animate-in slide-in-from-top-4 duration-300">
@@ -90,7 +90,7 @@ export default function AdminRegisterPage() {
                                         required
                                         type="text"
                                         placeholder="Admin Name"
-                                        className="w-full bg-background/40 border border-input rounded-2xl py-3.5 pl-11 pr-4 text-sm text-foreground focus:outline-none focus:border-orange-500/50 transition-all placeholder:text-muted-foreground/50"
+                                        className="w-full bg-background/40 border border-input rounded-2xl py-3.5 pl-11 pr-4 text-sm text-foreground focus:outline-none focus:border-primary/60 transition-all placeholder:text-muted-foreground/50"
                                         value={formData.name}
                                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                                     />
@@ -104,7 +104,7 @@ export default function AdminRegisterPage() {
                                         required
                                         type="tel"
                                         placeholder="Number"
-                                        className="w-full bg-background/40 border border-input rounded-2xl py-3.5 pl-11 pr-4 text-sm text-foreground focus:outline-none focus:border-orange-500/50 transition-all placeholder:text-muted-foreground/50"
+                                        className="w-full bg-background/40 border border-input rounded-2xl py-3.5 pl-11 pr-4 text-sm text-foreground focus:outline-none focus:border-primary/60 transition-all placeholder:text-muted-foreground/50"
                                         value={formData.phone}
                                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                                     />
@@ -120,7 +120,7 @@ export default function AdminRegisterPage() {
                                     required
                                     type="email"
                                     placeholder="admin@qstake.bet"
-                                    className="w-full bg-background/40 border border-input rounded-2xl py-3.5 pl-11 pr-4 text-sm text-foreground focus:outline-none focus:border-orange-500/50 transition-all placeholder:text-muted-foreground/50"
+                                    className="w-full bg-background/40 border border-input rounded-2xl py-3.5 pl-11 pr-4 text-sm text-foreground focus:outline-none focus:border-primary/60 transition-all placeholder:text-muted-foreground/50"
                                     value={formData.email}
                                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                                 />
@@ -136,7 +136,7 @@ export default function AdminRegisterPage() {
                                         required
                                         type="password"
                                         placeholder="······"
-                                        className="w-full bg-background/40 border border-input rounded-2xl py-3.5 pl-11 pr-4 text-sm text-foreground focus:outline-none focus:border-orange-500/50 transition-all placeholder:text-muted-foreground/50"
+                                        className="w-full bg-background/40 border border-input rounded-2xl py-3.5 pl-11 pr-4 text-sm text-foreground focus:outline-none focus:border-primary/60 transition-all placeholder:text-muted-foreground/50"
                                         value={formData.password}
                                         onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                                     />
@@ -149,7 +149,7 @@ export default function AdminRegisterPage() {
                                         required
                                         type="password"
                                         placeholder="······"
-                                        className="w-full bg-background/40 border border-input rounded-2xl py-3.5 pl-4 pr-4 text-sm text-foreground focus:outline-none focus:border-orange-500/50 transition-all placeholder:text-muted-foreground/50"
+                                        className="w-full bg-background/40 border border-input rounded-2xl py-3.5 pl-4 pr-4 text-sm text-foreground focus:outline-none focus:border-primary/60 transition-all placeholder:text-muted-foreground/50"
                                         value={formData.confirmPassword}
                                         onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
                                     />
@@ -158,14 +158,14 @@ export default function AdminRegisterPage() {
                         </div>
 
                         <div className="pt-4 border-t border-border/50">
-                            <label className="text-[10px] font-black text-orange-400 uppercase tracking-widest ml-1">Security Induction Token</label>
+                            <label className="text-[10px] font-black text-primary uppercase tracking-widest ml-1">Security Induction Token</label>
                             <div className="relative mt-2">
-                                <Key className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-orange-400" />
+                                <Key className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-primary" />
                                 <input
                                     required
                                     type="password"
                                     placeholder="Enter Admin Secret"
-                                    className="w-full bg-orange-400/5 border border-orange-400/20 rounded-2xl py-4 pl-11 pr-4 text-sm text-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-400/20 transition-all placeholder:text-orange-950"
+                                    className="w-full bg-primary/5 border border-primary/30 rounded-2xl py-4 pl-11 pr-4 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all placeholder:text-muted-foreground/40"
                                     value={formData.adminToken}
                                     onChange={(e) => setFormData({ ...formData, adminToken: e.target.value })}
                                 />
@@ -176,7 +176,7 @@ export default function AdminRegisterPage() {
                         <button
                             type="submit"
                             disabled={loading}
-                            className="w-full bg-orange-500 hover:bg-orange-600 disabled:bg-muted disabled:text-muted-foreground/70 text-white font-black py-4 rounded-3xl transition-all shadow-xl shadow-orange-500/10 active:scale-[0.98] uppercase tracking-widest text-sm"
+                            className="brand-gradient w-full rounded-2xl py-4 text-sm font-black uppercase tracking-widest text-white shadow-lg shadow-primary/25 transition-standard hover:-translate-y-0.5 active:scale-[0.99] disabled:translate-y-0 disabled:opacity-50"
                         >
                             {loading ? "Authenticating Authority..." : "Initialize Admin Access"}
                         </button>

@@ -154,18 +154,18 @@ export default function QuarterFinalClient({
             <div className="flex justify-end">
                 <button
                     onClick={() => setShowHowTo(true)}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800 text-slate-300 text-sm font-bold hover:bg-slate-700 hover:text-white transition-standard cursor-pointer"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-muted text-muted-foreground text-sm font-bold hover:bg-accent hover:text-foreground transition-standard cursor-pointer"
                 >
                     <Info className="w-4 h-4" /> How to Play
                 </button>
             </div>
 
             {isLocked && (
-                <div className="bg-slate-900/80 border border-slate-700 p-4 rounded-xl flex items-start gap-3">
+                <div className="bg-card/60 border border-border/70 p-4 rounded-xl flex items-start gap-3">
                     <Lock className="w-5 h-5 text-amber-500 mt-0.5 shrink-0" />
                     <div>
-                        <h3 className="font-bold text-slate-200">Predictions Locked</h3>
-                        <p className="text-sm text-slate-400">The deadline has passed and your predictions are locked.</p>
+                        <h3 className="font-bold text-foreground/90">Predictions Locked</h3>
+                        <p className="text-sm text-muted-foreground">The deadline has passed and your predictions are locked.</p>
                     </div>
                 </div>
             )}
@@ -176,12 +176,12 @@ export default function QuarterFinalClient({
                         <CheckCircle2 className="w-5 h-5 text-emerald-400 mt-0.5 shrink-0" />
                         <div>
                             <h3 className="font-bold text-emerald-400">Predictions Saved</h3>
-                            <p className="text-sm text-slate-400">You can edit your picks until the deadline — they lock automatically at kickoff.</p>
+                            <p className="text-sm text-muted-foreground">You can edit your picks until the deadline — they lock automatically at kickoff.</p>
                         </div>
                     </div>
                     <button
                         onClick={() => setIsEditing(true)}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black text-xs uppercase tracking-wider transition-standard hover:-translate-y-0.5 shrink-0 cursor-pointer"
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl brand-gradient text-white shadow-lg shadow-primary/25 font-black text-xs uppercase tracking-wider transition-standard hover:-translate-y-0.5 shrink-0 cursor-pointer"
                     >
                         <Pencil className="w-3.5 h-3.5" /> Edit Prediction
                     </button>
@@ -202,7 +202,7 @@ export default function QuarterFinalClient({
                     const isFinished = contest.status === "finished"
 
                     return (
-                        <div key={contest.id} className="bg-slate-900/50 border border-slate-800 rounded-2xl p-4 overflow-hidden relative">
+                        <div key={contest.id} className="bg-card/40 border border-border/60 rounded-2xl p-4 overflow-hidden relative">
                             {isWildcard && (
                                 <div className="absolute top-0 right-0 bg-amber-500/20 text-amber-500 text-xs font-bold px-3 py-1 rounded-bl-xl flex items-center gap-1">
                                     <Star className="w-3 h-3 fill-amber-500" />
@@ -210,7 +210,7 @@ export default function QuarterFinalClient({
                                 </div>
                             )}
 
-                            <h3 className="text-sm font-bold text-slate-400 mb-3 uppercase tracking-wider">
+                            <h3 className="text-sm font-bold text-muted-foreground mb-3 uppercase tracking-wider">
                                 Quarter-Final {idx + 1}
                             </h3>
 
@@ -228,16 +228,16 @@ export default function QuarterFinalClient({
                                             className={`
                                                 w-full text-left p-4 rounded-xl flex items-center justify-between transition-standard hover:-translate-y-0.5 relative overflow-hidden
                                                 ${isSelected 
-                                                    ? 'bg-blue-600 border border-blue-500' 
-                                                    : 'bg-slate-800/50 border border-slate-700/50 hover:bg-slate-800'}
+                                                    ? 'brand-gradient border border-transparent' 
+                                                    : 'bg-card/60 border border-border/60 hover:bg-accent'}
                                                 ${isLocked && !isSelected ? 'opacity-50 grayscale' : !isEditable && !isSelected ? 'opacity-40' : ''}
                                             `}
                                         >
                                             <div className="flex items-center gap-3 relative z-10">
-                                                <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${isSelected ? 'border-white' : 'border-slate-500'}`}>
+                                                <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${isSelected ? 'border-white' : 'border-muted-foreground/40'}`}>
                                                     {isSelected && <div className="w-2.5 h-2.5 rounded-full bg-white" />}
                                                 </div>
-                                                <span className={`font-bold ${isSelected ? 'text-white' : 'text-slate-300'}`}>
+                                                <span className={`font-bold ${isSelected ? 'text-white' : 'text-muted-foreground'}`}>
                                                     {school.name}
                                                 </span>
                                             </div>
@@ -264,16 +264,16 @@ export default function QuarterFinalClient({
 
                             {/* Options below the match (Wildcard & Master Pick) */}
                             {predictedId && isEditable && !isFinished && (
-                                <div className="mt-4 pt-4 border-t border-slate-800 flex gap-2">
+                                <div className="mt-4 pt-4 border-t border-border/60 flex gap-2">
                                     <button
                                         onClick={() => handleSelectWildcard(contest.id)}
                                         className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-standard hover:-translate-y-0.5 ${
                                             isWildcard 
                                                 ? 'bg-amber-500 text-slate-950' 
-                                                : 'bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-amber-400'
+                                                : 'bg-muted text-muted-foreground hover:bg-accent hover:text-amber-400'
                                         }`}
                                     >
-                                        <Star className={`w-4 h-4 ${isWildcard ? 'fill-slate-950' : ''}`} />
+                                        <Star className={`w-4 h-4 ${isWildcard ? 'fill-current' : ''}`} />
                                         {isWildcard ? 'Wildcard Selected' : 'Make Wildcard'}
                                     </button>
 
@@ -282,7 +282,7 @@ export default function QuarterFinalClient({
                                         className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-standard hover:-translate-y-0.5 ${
                                             masterPickSchoolId === predictedId 
                                                 ? 'bg-red-500 text-white' 
-                                                : 'bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-red-400'
+                                                : 'bg-muted text-muted-foreground hover:bg-accent hover:text-red-400'
                                         }`}
                                     >
                                         <Flame className={`w-4 h-4 ${masterPickSchoolId === predictedId ? 'fill-white' : ''}`} />
@@ -297,19 +297,19 @@ export default function QuarterFinalClient({
 
             {/* Bottom Bar */}
             {isEditable && (
-                <div className="fixed bottom-0 left-0 right-0 p-4 bg-slate-950/80 backdrop-blur-xl border-t border-slate-800 z-50">
+                <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/90 backdrop-blur-xl border-t border-border/60 z-50">
                     <div className="max-w-3xl mx-auto flex items-center gap-4">
                         <div className="flex-1">
-                            <div className="text-xs text-slate-400 uppercase tracking-wider font-bold mb-1">
+                            <div className="text-xs text-muted-foreground uppercase tracking-wider font-bold mb-1">
                                 Progress
                             </div>
-                            <div className="h-2 bg-slate-800 rounded-full overflow-hidden">
+                            <div className="h-2 bg-muted rounded-full overflow-hidden">
                                 <div 
-                                    className="h-full bg-blue-500 transition-all duration-300"
+                                    className="h-full brand-gradient transition-all duration-300"
                                     style={{ width: `${(predictions.length / (contests.length || 9)) * 100}%` }}
                                 />
                             </div>
-                            <div className="text-xs text-slate-300 mt-1 flex justify-between">
+                            <div className="text-xs text-muted-foreground mt-1 flex justify-between">
                                 <span>{predictions.length} / {contests.length || 9} Winners</span>
                                 {wildcardMatchId && <span className="font-bold uppercase text-[10px] text-amber-400">Wildcard set</span>}
                                 {masterPickSchoolId && <span className="font-bold uppercase text-[10px] text-red-400">Master set</span>}
@@ -321,8 +321,8 @@ export default function QuarterFinalClient({
                             className={`
                                 py-3 px-6 rounded-xl font-bold flex items-center justify-center gap-2 transition-standard hover:-translate-y-0.5
                                 ${isAllPredicted && wildcardMatchId && masterPickSchoolId
-                                    ? 'bg-blue-600 text-white hover:bg-blue-500'
-                                    : 'bg-slate-800 text-slate-500 cursor-not-allowed'}
+                                    ? 'brand-gradient text-white hover:opacity-95'
+                                    : 'bg-muted text-muted-foreground/60 cursor-not-allowed'}
                             `}
                         >
                             {isSaving ? (
@@ -346,43 +346,43 @@ export default function QuarterFinalClient({
                     }
                 }}
             >
-                <DialogContent className="max-w-md rounded-2xl border-slate-700">
+                <DialogContent className="max-w-md rounded-2xl border-border/70">
                     <DialogHeader>
                         <DialogTitle className="font-russo uppercase tracking-wider text-amber-400 text-base">
                             How to Play
                         </DialogTitle>
-                        <DialogDescription className="text-xs uppercase tracking-widest font-bold text-slate-500">
+                        <DialogDescription className="text-xs uppercase tracking-widest font-bold text-muted-foreground/60">
                             Quarter-Final Predictor
                         </DialogDescription>
                     </DialogHeader>
 
-                    <div className="space-y-3 text-sm text-slate-300">
+                    <div className="space-y-3 text-sm text-muted-foreground">
                         <div>
-                            <span className="font-bold text-white">Predict all 9 winners.</span>{" "}
+                            <span className="font-bold text-foreground">Predict all 9 winners.</span>{" "}
                             Each correct pick scores <span className="font-bold text-emerald-400">+10 pts</span>.
                         </div>
                         <div>
-                            <span className="font-bold text-white flex items-center gap-1"><Star className="w-3.5 h-3.5 text-amber-400" /> Wildcard</span>
+                            <span className="font-bold text-foreground flex items-center gap-1"><Star className="w-3.5 h-3.5 text-amber-400" /> Wildcard</span>
                             Mark one contest as your Wildcard. If your pick there is right, that contest pays{" "}
                             <span className="font-bold text-emerald-400">+30 extra</span> (40 total).
                         </div>
                         <div>
-                            <span className="font-bold text-white flex items-center gap-1"><Flame className="w-3.5 h-3.5 text-red-400" /> Master Pick</span>
+                            <span className="font-bold text-foreground flex items-center gap-1"><Flame className="w-3.5 h-3.5 text-red-400" /> Master Pick</span>
                             Choose one school as your Master Pick. If it wins, add{" "}
                             <span className="font-bold text-emerald-400">+30 pts</span>.
                         </div>
-                        <div className="pt-2 border-t border-slate-800">
+                        <div className="pt-2 border-t border-border/60">
                             Maximum score: <span className="font-bold text-amber-400">150 points</span>.
                         </div>
                         <div>
                             {deadlineFormatted ? (
                                 <>
-                                    Deadline is <span className="font-bold text-white">{deadlineFormatted}</span>{" "}
+                                    Deadline is <span className="font-bold text-foreground">{deadlineFormatted}</span>{" "}
                                     (before the first contest).
                                 </>
                             ) : (
                                 <>
-                                    Deadline is <span className="font-bold text-white">before the first contest</span>.
+                                    Deadline is <span className="font-bold text-foreground">before the first contest</span>.
                                 </>
                             )}{" "}
                             You can edit your picks anytime until the deadline — they lock automatically at kickoff.

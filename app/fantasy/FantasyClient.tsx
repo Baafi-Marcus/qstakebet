@@ -287,19 +287,19 @@ export function FantasyClient({ stages, currentSchools, currentLineup, nextSchoo
             case 3:
                 return { name: "Tier 3: Challenger", color: "bg-cyan-500/15 text-cyan-300 border border-cyan-500/30" }
             default:
-                return { name: "Tier 4: Underdog", color: "bg-slate-500/15 text-slate-300 border border-slate-500/30" }
+                return { name: "Tier 4: Underdog", color: "bg-muted/50 text-muted-foreground border border-border/60" }
         }
     }
 
     return (
-        <div className="max-w-7xl mx-auto px-4 py-8 pb-32 md:pb-8">
+        <div className="max-w-7xl mx-auto px-4 py-6 pb-8 md:py-8">
             {/* Page Header */}
             <div className="relative mb-8 rounded-3xl p-6 md:p-8 overflow-hidden bg-card border border-border/50 shadow-xl">
                 <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <div>
                         <div className="flex items-center gap-2 mb-2">
-                            <Trophy className="h-6 w-6 text-amber-400" />
-                            <span className="text-xs font-black tracking-widest text-slate-400 uppercase">NSMQ Fantasy League</span>
+                            <Trophy className="h-4 w-4 text-primary" />
+                            <span className="text-[10px] font-black uppercase tracking-[0.2em] brand-text">NSMQ Fantasy League</span>
                         </div>
                         <h1 className="text-3xl md:text-4xl font-extrabold font-russo text-foreground">
                             Quiz Manager Dashboard
@@ -345,12 +345,12 @@ export function FantasyClient({ stages, currentSchools, currentLineup, nextSchoo
                             </div>
                             <div>
                                 <h2 className="text-xl font-bold font-russo uppercase text-yellow-500">Ultimate NSMQ Predictor is Live!</h2>
-                                <p className="text-sm text-slate-300">Predict the Champion, Runner-Up, Winning Margin, and activate your Final Boost.</p>
+                                <p className="text-sm text-muted-foreground">Predict the Champion, Runner-Up, Winning Margin, and activate your Final Boost.</p>
                             </div>
                         </div>
                         <button 
                             onClick={() => router.push('/fantasy/grand-final')}
-                            className="w-full md:w-auto px-6 py-3 rounded-xl bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black uppercase tracking-wider text-sm transition-standard hover:-translate-y-0.5 whitespace-nowrap cursor-pointer"
+                            className="w-full md:w-auto px-6 py-3 rounded-xl brand-gradient text-white shadow-lg shadow-primary/25 font-black uppercase tracking-wider text-sm transition-standard hover:-translate-y-0.5 whitespace-nowrap cursor-pointer"
                         >
                             Play Now
                         </button>
@@ -368,12 +368,12 @@ export function FantasyClient({ stages, currentSchools, currentLineup, nextSchoo
                             </div>
                             <div>
                                 <h2 className="text-xl font-bold font-russo uppercase text-pink-500">Semi-Final Confidence Challenge is Live!</h2>
-                                <p className="text-sm text-slate-300">Predict the winners of all 3 matches and assign your confidence multipliers.</p>
+                                <p className="text-sm text-muted-foreground">Predict the winners of all 3 matches and assign your confidence multipliers.</p>
                             </div>
                         </div>
                         <button 
                             onClick={() => router.push('/fantasy/semi-final')}
-                            className="w-full md:w-auto px-6 py-3 rounded-xl bg-pink-500 hover:bg-pink-400 text-slate-950 font-black uppercase tracking-wider text-sm transition-standard hover:-translate-y-0.5 whitespace-nowrap cursor-pointer"
+                            className="w-full md:w-auto px-6 py-3 rounded-xl brand-gradient text-white shadow-lg shadow-primary/25 font-black uppercase tracking-wider text-sm transition-standard hover:-translate-y-0.5 whitespace-nowrap cursor-pointer"
                         >
                             Play Now
                         </button>
@@ -391,12 +391,12 @@ export function FantasyClient({ stages, currentSchools, currentLineup, nextSchoo
                             </div>
                             <div>
                                 <h2 className="text-xl font-bold font-russo uppercase text-amber-500">Quarter-Final Predictor is Live!</h2>
-                                <p className="text-sm text-slate-300">Predict the 9 winners, pick your Wildcard and Master Pick.</p>
+                                <p className="text-sm text-muted-foreground">Predict the 9 winners, pick your Wildcard and Master Pick.</p>
                             </div>
                         </div>
                         <button 
                             onClick={() => router.push('/fantasy/quarter-final')}
-                            className="w-full md:w-auto px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black uppercase tracking-wider text-sm transition-standard hover:-translate-y-0.5 whitespace-nowrap cursor-pointer"
+                            className="w-full md:w-auto px-6 py-3 rounded-xl brand-gradient text-white shadow-lg shadow-primary/25 font-black uppercase tracking-wider text-sm transition-standard hover:-translate-y-0.5 whitespace-nowrap cursor-pointer"
                         >
                             Play Now
                         </button>

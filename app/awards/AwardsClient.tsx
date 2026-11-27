@@ -61,29 +61,31 @@ export default function AwardsClient({
     }
 
     return (
-        <div className="max-w-3xl mx-auto px-4 py-8 flex flex-col gap-8">
+        <div className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6 md:py-8">
             {/* Header */}
-            <section className="relative rounded-3xl p-6 md:p-8 overflow-hidden bg-card border border-border shadow-xl">
-                <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
+            <section className="relative overflow-hidden rounded-3xl border border-border/60 bg-card/50 p-5 md:p-7">
+                <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-primary/10 blur-3xl" />
                 <div className="relative z-10">
-                    <div className="flex items-center gap-2 mb-2">
-                        <GiftIcon className="h-6 w-6 text-amber-500" />
-                        <span className="text-xs font-black tracking-widest text-muted-foreground uppercase">QSTAKEbet · Promotions & Rewards</span>
+                    <div className="mb-2 flex items-center gap-2">
+                        <span className="brand-gradient grid h-8 w-8 place-items-center rounded-xl text-white shadow-lg shadow-primary/25">
+                            <GiftIcon className="h-4 w-4" />
+                        </span>
+                        <span className="text-[10px] font-black uppercase tracking-[0.2em] brand-text">QSTAKEbet · Promotions &amp; Rewards</span>
                     </div>
-                    <h1 className="text-3xl font-extrabold font-russo text-foreground">Rewards Hub</h1>
-                    <p className="text-muted-foreground text-sm mt-1 max-w-xl">
+                    <h1 className="font-russo text-2xl uppercase tracking-tight text-foreground md:text-3xl">Rewards Hub</h1>
+                    <p className="mt-1 max-w-xl text-sm text-muted-foreground">
                         Our champions — submit your number and the Khakhatry Data Hub team will reach out to deliver your prize.
                     </p>
                 </div>
             </section>
 
             {/* Tabs */}
-            <div className="flex bg-card border border-border/50 p-1.5 rounded-2xl gap-1">
+            <div className="flex gap-1 rounded-2xl border border-border/60 bg-card/40 p-1.5">
                 <button
                     onClick={() => { setTab("grand_final"); setError(null); setSuccess(null) }}
                     className={`flex-1 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-standard flex items-center justify-center gap-2 cursor-pointer ${
                         tab === "grand_final"
-                            ? "bg-amber-500 text-slate-950"
+                            ? "brand-gradient text-white shadow-lg shadow-primary/25"
                             : "text-muted-foreground hover:text-foreground"
                     }`}
                 >
@@ -93,7 +95,7 @@ export default function AwardsClient({
                     onClick={() => { setTab("overall"); setError(null); setSuccess(null) }}
                     className={`flex-1 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-standard flex items-center justify-center gap-2 cursor-pointer ${
                         tab === "overall"
-                            ? "bg-primary text-white"
+                            ? "brand-gradient text-white shadow-lg shadow-primary/25"
                             : "text-muted-foreground hover:text-foreground"
                     }`}
                 >
@@ -102,7 +104,7 @@ export default function AwardsClient({
             </div>
 
             {/* Winner list */}
-            <section className="bg-card border border-border/50 rounded-3xl overflow-hidden shadow-2xl">
+            <section className="overflow-hidden rounded-2xl border border-border/60 bg-card/40">
                 <div className="px-6 py-4 bg-muted border-b border-border/50 flex items-center justify-between">
                     <span className="text-[10px] font-black uppercase text-muted-foreground tracking-wider">
                         {tab === "grand_final" ? "Grand Final Predictor · Top 3" : "Overall Standings · Top 3"}
@@ -158,7 +160,7 @@ export default function AwardsClient({
             </section>
 
             {/* Claim form */}
-            <section className="bg-card border border-border/50 rounded-3xl p-6 md:p-8">
+            <section className="rounded-2xl border border-border/60 bg-card/40 p-5 md:p-6">
                 <h2 className="text-lg font-black font-russo uppercase tracking-tight text-foreground mb-1">
                     Submit Your Number
                 </h2>

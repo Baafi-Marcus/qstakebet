@@ -39,7 +39,7 @@ export default function WithdrawPage() {
             } catch (err) {
                 console.error("Failed to check verification status", err);
             } finally {
-                setStatusLoaded(true)
+                setStatusLoaded(true);
             }
         }
         checkVerification();
@@ -146,75 +146,81 @@ export default function WithdrawPage() {
     }
 
     return (
-        <div className="space-y-10 pb-20">
-            <div className="flex items-center gap-4">
-                <Link href="/account/wallet" className="p-2 hover:bg-white/5 rounded-full text-slate-400 transition-all">
-                    <ArrowLeft className="h-6 w-6" />
+        <div className="space-y-6">
+            {/* Header */}
+            <div className="flex items-center gap-3">
+                <Link
+                    href="/account/wallet"
+                    aria-label="Back to wallet"
+                    className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border/60 bg-card/50 text-muted-foreground transition-colors hover:text-foreground"
+                >
+                    <ArrowLeft className="h-5 w-5" />
                 </Link>
-                <div>
-                    <h2 className="text-3xl font-black mb-1">Withdraw Funds</h2>
-                    <p className="text-slate-400 font-medium">Instant payout to your Mobile Money</p>
+                <div className="min-w-0">
+                    <p className="text-[10px] font-black uppercase tracking-[0.2em] brand-text">Wallet</p>
+                    <h1 className="font-russo text-2xl uppercase leading-tight tracking-tight text-foreground md:text-3xl">Withdraw Funds</h1>
+                    <p className="text-xs text-muted-foreground md:text-sm">Instant payout to your Mobile Money</p>
                 </div>
             </div>
 
             {error && (
-                <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center gap-3 text-red-400 text-sm font-bold animate-in fade-in slide-in-from-top-2">
+                <div className="flex items-center gap-3 rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-sm font-bold text-red-500">
                     <AlertCircle className="h-5 w-5 shrink-0" />
                     {error}
                 </div>
             )}
 
             {success ? (
-                <div className="bg-green-500/10 border border-green-500/20 rounded-[2.5rem] p-8 text-center space-y-4 animate-in fade-in zoom-in duration-300">
-                    <div className="w-16 h-16 bg-green-500/20 rounded-full flex items-center justify-center mx-auto">
-                        <CheckCircle2 className="h-8 w-8 text-green-500" />
+                <div className="space-y-4 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-8 text-center">
+                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15">
+                        <CheckCircle2 className="h-7 w-7 text-emerald-500" />
                     </div>
                     <div className="space-y-1">
-                        <h3 className="text-xl font-black text-white">Withdrawal Processing</h3>
-                        <p className="text-slate-400 text-sm font-medium">Money will be sent to your MoMo account shortly.</p>
+                        <h2 className="font-russo text-xl uppercase tracking-tight text-foreground">Withdrawal Processing</h2>
+                        <p className="text-sm text-muted-foreground">Money will be sent to your MoMo account shortly.</p>
                     </div>
                     <button
                         onClick={() => setSuccess(false)}
-                        className="text-green-500 font-black text-xs uppercase tracking-widest hover:text-white transition-colors"
+                        className="text-[10px] font-black uppercase tracking-widest text-emerald-600 transition-colors hover:text-emerald-500 dark:text-emerald-400"
                     >
                         Make Another Request
                     </button>
                 </div>
             ) : showOTP ? (
-                <form onSubmit={handleVerifyOTP} className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                    <div className="text-center space-y-2">
-                        <div className="w-16 h-16 bg-purple-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                            <Smartphone className="h-8 w-8 text-purple-500" />
+                <form onSubmit={handleVerifyOTP} className="space-y-6 rounded-2xl border border-border/60 bg-card/40 p-4 md:p-6">
+                    <div className="space-y-2 text-center">
+                        <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
+                            <Smartphone className="h-7 w-7 text-primary" />
                         </div>
-                        <h3 className="text-xl font-black text-white">Phone Verification Required</h3>
-                        <p className="text-slate-400 text-sm font-medium">Enter the 6-digit code sent to {userPhone || session?.user?.phone}</p>
+                        <h2 className="font-russo text-xl uppercase tracking-tight text-foreground">Phone Verification Required</h2>
+                        <p className="text-sm text-muted-foreground">Enter the 6-digit code sent to {userPhone || session?.user?.phone}</p>
                     </div>
 
-                    <div className="relative group">
+                    <div className="group relative">
                         <input
                             type="text"
                             value={otp}
                             onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                             placeholder="000000"
-                            className="w-full bg-white/5 border-2 border-white/5 focus:border-purple-600 rounded-[2rem] px-8 py-6 text-4xl font-black text-white text-center tracking-[1em] outline-none transition-all placeholder:text-slate-700"
+                            className="tabular w-full rounded-2xl border border-input bg-background/60 px-6 py-5 text-center text-3xl font-black tracking-[0.6em] text-foreground outline-none transition-standard placeholder:text-muted-foreground/30 focus:border-primary/60 focus:ring-2 focus:ring-primary/20"
                             required
                         />
                     </div>
 
-                    <div className="space-y-4">
+                    <div className="space-y-3">
                         <button
                             disabled={verifying || otp.length < 6}
-                            className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 text-white font-black py-6 rounded-[2rem] text-xl shadow-2xl transition-all active:scale-[0.98] flex items-center justify-center gap-3"
+                            className="brand-gradient flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-sm font-black uppercase tracking-wider text-white shadow-lg shadow-primary/25 transition-standard active:scale-[0.99] disabled:opacity-50"
                         >
                             {verifying ? (
                                 <>
-                                    <Loader2 className="h-6 w-6 animate-spin" />
-                                    VERIFYING...
+                                    <Loader2 className="h-5 w-5 animate-spin" />
+                                    Verifying...
                                 </>
                             ) : (
                                 <>
-                                    VERIFY & CONTINUE
-                                    <ChevronRight className="h-6 w-6" />
+                                    Verify &amp; Continue
+                                    <ChevronRight className="h-5 w-5" />
                                 </>
                             )}
                         </button>
@@ -223,19 +229,19 @@ export default function WithdrawPage() {
                             type="button"
                             onClick={handleSendOTP}
                             disabled={verifying}
-                            className="w-full text-slate-500 hover:text-white font-bold text-xs uppercase tracking-widest transition-colors"
+                            className="w-full text-[10px] font-bold uppercase tracking-widest text-muted-foreground transition-colors hover:text-foreground"
                         >
                             Resend Code
                         </button>
                     </div>
                 </form>
             ) : (
-                <form onSubmit={handleSubmit} className="space-y-8">
-                    {/* Amount Input */}
-                    <div className="space-y-4">
-                        <label className="text-sm font-black uppercase tracking-widest text-slate-500 ml-1">Withdrawal Amount (GHS)</label>
-                        <div className="relative group">
-                            <Wallet className="absolute left-6 top-1/2 -translate-y-1/2 h-6 w-6 text-slate-500 group-focus-within:text-purple-400 transition-colors" />
+                <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl border border-border/60 bg-card/40 p-4 md:p-6">
+                    {/* Amount */}
+                    <div className="space-y-3">
+                        <label className="text-[10px] font-black uppercase tracking-[0.18em] text-muted-foreground">Withdrawal Amount (GHS)</label>
+                        <div className="group relative">
+                            <Wallet className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-primary" />
                             <input
                                 type="number"
                                 value={amount}
@@ -244,29 +250,29 @@ export default function WithdrawPage() {
                                 step="0.01"
                                 min={MIN_WITHDRAWAL}
                                 max={MAX_WITHDRAWAL}
-                                className="w-full bg-white/5 border-2 border-white/5 focus:border-purple-600 rounded-[2rem] pl-16 pr-8 py-6 text-2xl font-black text-white outline-none transition-all placeholder:text-slate-700"
+                                className="w-full rounded-2xl border border-input bg-background/60 py-4 pl-12 pr-4 text-2xl font-black text-foreground outline-none transition-standard placeholder:text-muted-foreground/40 focus:border-primary/60 focus:ring-2 focus:ring-primary/20"
                                 required
                             />
                         </div>
                     </div>
 
-                    {/* Auto-Detected Provider Info */}
-                    <div className="bg-purple-500/10 border border-purple-500/20 rounded-2xl p-6 space-y-3">
-                        <div className="flex items-center gap-3">
-                            <Smartphone className="h-5 w-5 text-purple-400" />
-                            <span className="text-sm font-black uppercase tracking-widest text-purple-300">Withdrawal Details</span>
+                    {/* Payout destination */}
+                    <div className="space-y-3 rounded-2xl border border-primary/20 bg-primary/5 p-4">
+                        <div className="flex items-center gap-2">
+                            <Smartphone className="h-4 w-4 text-primary" />
+                            <span className="text-[10px] font-black uppercase tracking-[0.18em] text-primary">Withdrawal Details</span>
                         </div>
                         <div className="grid grid-cols-2 gap-4 text-sm">
                             <div>
-                                <p className="text-slate-500 font-bold text-xs uppercase tracking-wider">Provider</p>
-                                <p className="text-white font-black mt-1">{detectedProvider || (statusLoaded ? "Not Detected" : "Detecting...")}</p>
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Provider</p>
+                                <p className="mt-1 font-black text-foreground">{detectedProvider || (statusLoaded ? "Not Detected" : "Detecting...")}</p>
                             </div>
                             <div>
-                                <p className="text-slate-500 font-bold text-xs uppercase tracking-wider">Account</p>
-                                <p className="text-white font-black mt-1">{userPhone || session?.user?.phone || (statusLoaded ? "N/A" : "Loading...")}</p>
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Account</p>
+                                <p className="tabular mt-1 truncate font-black text-foreground">{userPhone || session?.user?.phone || (statusLoaded ? "N/A" : "Loading...")}</p>
                             </div>
                         </div>
-                        <p className="text-[9px] text-purple-400/80 font-bold uppercase tracking-widest">
+                        <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
                             {statusLoaded ? (
                                 isVerified ? "✓ Using your verified phone number" : "✗ Phone number not verified"
                             ) : "Checking status..."}
@@ -277,37 +283,34 @@ export default function WithdrawPage() {
                                 type="button"
                                 onClick={handleSendOTP}
                                 disabled={verifying}
-                                className="mt-2 w-full bg-purple-600 hover:bg-purple-500 text-white text-[10px] font-black py-2 rounded-lg uppercase tracking-widest transition-all"
+                                className="mt-1 w-full rounded-lg bg-primary py-2 text-[10px] font-black uppercase tracking-widest text-white transition-standard hover:bg-primary/90 disabled:opacity-60"
                             >
-                                {verifying ? "SENDING OTP..." : "VERIFY NOW TO WITHDRAW"}
+                                {verifying ? "Sending OTP..." : "Verify now to withdraw"}
                             </button>
                         )}
                     </div>
 
-                    <p className="text-[10px] text-slate-500 font-bold px-2 flex items-start gap-1.5 uppercase tracking-widest leading-relaxed">
-                        <AlertCircle className="h-3 w-3 mt-0.5 text-amber-500" />
+                    <p className="flex items-start gap-1.5 px-1 text-[10px] font-bold uppercase leading-relaxed tracking-widest text-muted-foreground">
+                        <AlertCircle className="mt-0.5 h-3 w-3 shrink-0 text-amber-500" />
                         Withdrawals are processed automatically via Paystack. Min: {MIN_WITHDRAWAL} GHS, Max: {MAX_WITHDRAWAL} GHS
                     </p>
 
-                    {/* Submit Button */}
                     <button
                         disabled={loading || !isVerified}
                         type="submit"
-                        className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 text-white font-black py-6 rounded-[2rem] text-xl shadow-2xl shadow-purple-500/20 transition-all active:scale-[0.98] flex items-center justify-center gap-3"
+                        className="brand-gradient flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-sm font-black uppercase tracking-wider text-white shadow-lg shadow-primary/25 transition-standard active:scale-[0.99] disabled:opacity-50"
                     >
                         {loading ? (
                             <>
-                                <Loader2 className="h-6 w-6 animate-spin" />
-                                PROCESSING...
+                                <Loader2 className="h-5 w-5 animate-spin" />
+                                Processing...
                             </>
                         ) : !isVerified ? (
-                            <>
-                                VERIFICATION REQUIRED
-                            </>
+                            <>Verification Required</>
                         ) : (
                             <>
-                                REQUEST WITHDRAWAL
-                                <ChevronRight className="h-6 w-6" />
+                                Request Withdrawal
+                                <ChevronRight className="h-5 w-5" />
                             </>
                         )}
                     </button>

@@ -1,13 +1,23 @@
 "use client"
 
 import { useState, useEffect, useMemo } from "react"
-import { BoltIcon as Zap, ChevronDownIcon as ChevronDown, LockClosedIcon as Lock, ChevronRightIcon as ChevronRight, CalendarIcon as Calendar } from "@heroicons/react/24/solid";
+import { BoltIcon as Zap, ChevronDownIcon as ChevronDown, LockClosedIcon as Lock, ChevronRightIcon as ChevronRight } from "@heroicons/react/24/solid";
 import { OddsButton } from "./OddsButton"
 import { MatchTimer } from "./MatchTimer"
 import { normalizeMarketName, cn, getStageBadgeStyles } from "@/lib/utils"
 import { Match } from "@/lib/types"
 import { getMatchLockStatus } from "@/lib/match-utils"
 import { haptics } from "@/lib/haptics"
+
+function getInitials(name: string): string {
+    return name
+        .split(/[\s&]+/)
+        .filter(word => word && !["and", "of", "the"].includes(word.toLowerCase()))
+        .slice(0, 3)
+        .map(word => word[0])
+        .join("")
+        .toUpperCase()
+}
 
 
 
@@ -120,7 +130,7 @@ export function MatchRow({
     const renderSchoolOdds = (marketKey: string, marketLabel: string) => (
         <>
             {participants.map((p, idx) => (
-                <div key={p.schoolId} className="w-16 sm:w-20 md:w-24 flex items-center justify-center">
+                <div key={p.schoolId} className="flex w-[56px] items-center justify-center sm:w-[64px] md:w-[76px]">
                     <OddsButton
                         label={(idx + 1).toString()}
                         odds={match.extendedOdds?.[marketKey]?.[p.name] ?? null}
@@ -134,7 +144,7 @@ export function MatchRow({
                         sportType={match.sportType}
                         tournamentName={match.tournamentName || undefined}
                         stage={match.stage}
-                        className="h-full w-full rounded-none bg-transparent hover:bg-accent border-0"
+                        className="h-full w-full"
                     />
                 </div>
             ))}
@@ -144,11 +154,16 @@ export function MatchRow({
     return (
         <div
             onClick={() => onMoreClick?.(match)}
-            className="flex items-center border-b border-border/50 hover:bg-accent transition-colors group cursor-pointer"
+            className={cn(
+                "group relative flex cursor-pointer items-stretch overflow-hidden rounded-2xl border bg-card/40 transition-all duration-200 hover:border-primary/40 hover:bg-card/70",
+                internalIsLive ? "border-red-500/30" : "border-border/60"
+            )}
         >
+            {internalIsLive && <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-red-500" />}
+
             {/* Left side: Teams & Info */}
-            <div className="flex-1 py-1.5 px-3 min-w-0">
-                <div className="flex items-center gap-2 mb-0.5">
+            <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 px-3 py-2.5">
+                <div className="flex items-center gap-1.5">
                     {internalIsLive ? (
                         <MatchTimer
                             startTime={match.startTime}
@@ -166,21 +181,28 @@ export function MatchRow({
                     {match.isVirtual && !internalIsLive && (
                         <Zap className="h-2 w-2 text-primary" />
                     )}
+                    <span className="truncate text-[9px] font-black uppercase tracking-wider text-muted-foreground">
+                        {internalIsLive ? "Live" : internalIsFinished ? "Full time" : internalIsPending ? "Result pending" : match.startTime || "TBD"}
+                    </span>
+                    <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 text-muted-foreground/70 sm:hidden" />
                 </div>
-                <div className="flex flex-col gap-0.5">
+                <div className="space-y-1">
                     {participants.map((p, idx) => (
-                        <div key={p.schoolId} className="flex items-center justify-between group-hover:translate-x-0.5 transition-transform" style={{ transitionDelay: `${idx * 50}ms` }}>
-                            <div className="flex items-center gap-2 flex-1 min-w-0">
-                                <span className="text-[9px] sm:text-[10px] font-bold text-foreground truncate uppercase tracking-tighter">{p.name}</span>
+                        <div key={p.schoolId} className="flex items-center gap-2">
+                            <span className="hidden h-6 w-6 shrink-0 place-items-center rounded-md border border-border/50 bg-muted/40 text-[8px] font-black text-muted-foreground xs:grid">
+                                {getInitials(p.name)}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                                <p className="text-[11px] font-bold uppercase leading-[1.2] tracking-tight text-foreground line-clamp-2 sm:text-xs">{p.name}</p>
                                 {(!internalIsFinished && winProbabilities[idx] !== undefined) && (
-                                    <div className="flex items-center gap-1 shrink-0 ml-auto mr-1">
-                                        <div className="w-8 h-1 bg-muted rounded-full overflow-hidden">
+                                    <div className="mt-1 hidden items-center gap-1.5 sm:flex">
+                                        <div className="h-1 w-16 overflow-hidden rounded-full bg-muted">
                                             <div
-                                                className="h-full bg-primary  transition-all duration-1000"
+                                                className="h-full rounded-full bg-gradient-to-r from-primary to-violet-500 transition-all duration-700"
                                                 style={{ width: `${winProbabilities[idx]}%` }}
                                             />
                                         </div>
-                                        <span className="text-[7px] font-black text-primary opacity-80">{winProbabilities[idx]}%</span>
+                                        <span className="tabular text-[8px] font-black text-primary">{winProbabilities[idx]}%</span>
                                     </div>
                                 )}
                             </div>
@@ -203,24 +225,15 @@ export function MatchRow({
                     </div>
                 )}
 
-                {/* Start Time / TBD Info */}
-                {!internalIsLive && !internalIsFinished && (
-                    <div className="mt-1 flex items-center gap-2">
-                        <Calendar className="h-2 w-2 text-muted-foreground" />
-                        <span className="text-[8px] font-black text-muted-foreground uppercase tracking-widest">
-                            {match.startTime || "TBD"}
-                        </span>
-                    </div>
-                )}
             </div>
 
             {/* Right side: Odds Columns OR Live Scores OR Finished Results OR Pending */}
-            <div className="relative flex items-stretch divide-x divide-border bg-background/10 min-h-[48px]">
+            <div className="relative flex min-h-[56px] items-stretch gap-1 py-2 pr-1 sm:gap-1.5 sm:pr-1.5">
                 {(internalIsLive || internalIsFinished || internalIsPending) ? (
-                    <div className={cn(
-                        "flex items-center px-4 gap-6 animate-in fade-in duration-500",
-                        internalIsLive ? "bg-primary/5" : internalIsPending ? "bg-amber-500/5" : "bg-card/50"
-                    )}>
+                                                <div className={cn(
+                                "flex items-center px-4 gap-6 animate-in fade-in duration-500",
+                                internalIsLive ? "bg-transparent" : internalIsPending ? "bg-amber-500/5" : "bg-transparent"
+                            )}>
                         {internalIsPending ? (
                             <div className="flex flex-col items-center justify-center py-2">
                                 <div className="text-[7px] font-black text-muted-foreground uppercase tracking-widest mb-1">
@@ -262,14 +275,14 @@ export function MatchRow({
                             <div className="absolute inset-0 bg-background/60 backdrop-blur-[1px] z-10 flex items-center justify-center">
                                 <div className="flex flex-col items-center gap-0.5">
                                     <Lock className="h-3 w-3 text-muted-foreground" />
-                                    <span className="text-[8px] font-black text-muted-foreground uppercase tracking-widest">{lockStatus.reason}</span>
+                                    <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">{lockStatus.reason}</span>
                                 </div>
                             </div>
                         )}
                         {activeMarket === 'winner' && (
                             <>
                                 {participants.map((p, idx) => (
-                                    <div key={p.schoolId} className="w-12 sm:w-14 md:w-16 flex items-center justify-center">
+                                    <div key={p.schoolId} className="flex w-[52px] items-center justify-center sm:w-[62px] md:w-[72px]">
                                         <OddsButton
                                             label={(idx + 1).toString()}
                                             odds={p.odd || match.odds?.[p.schoolId] || null}
@@ -283,15 +296,15 @@ export function MatchRow({
                                             sportType={match.sportType}
                                             tournamentName={match.tournamentName || undefined}
                                             stage={match.stage}
-                                            className="h-full w-full rounded-none bg-transparent hover:bg-accent border-0"
+                                            className="h-full w-full"
                                         />
                                     </div>
                                 ))}
-                                {(match.sportType === "football" || match.sportType === "handball") && (
-                                    <div key="draw" className="w-12 sm:w-14 md:w-16 flex items-center justify-center">
+                                {(match.odds?.["X"] || match.odds?.["Draw"] || match.sportType === "football" || match.sportType === "handball") && (
+                                    <div key="draw" className="flex w-[52px] items-center justify-center sm:w-[62px] md:w-[72px]">
                                         <OddsButton
                                             label="X"
-                                            odds={match.odds?.["X"] || null}
+                                            odds={match.odds?.["X"] ?? match.odds?.["Draw"] ?? null}
                                             matchId={match.id}
                                             matchLabel={matchLabel}
                                             marketName="Match Winner"
@@ -302,7 +315,7 @@ export function MatchRow({
                                             sportType={match.sportType}
                                             tournamentName={match.tournamentName || undefined}
                                             stage={match.stage}
-                                            className="h-full w-full rounded-none bg-transparent hover:bg-accent border-0"
+                                            className="h-full w-full"
                                         />
                                     </div>
                                 )}
@@ -312,14 +325,14 @@ export function MatchRow({
                         {activeMarket === 'total_points' && (
                             <div className="flex items-center">
                                 {/* Selector */}
-                                <div className="relative w-16 sm:w-20 border-r border-border/50 h-full">
+                                <div className="relative w-[56px] shrink-0 border-r border-border/50 sm:w-[64px]">
                                     <button
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             haptics.light();
                                             setIsDropdownOpen(!isDropdownOpen);
                                         }}
-                                        className="w-full h-full flex flex-col items-center justify-center px-1 text-[9px] font-bold text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+                                        className="w-full h-full flex flex-col items-center justify-center px-1 text-[9px] font-bold text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05] transition-colors"
                                     >
                                         <span className="text-[7px] uppercase opacity-50">LINE</span>
                                         <div className="flex items-center gap-0.5" >
@@ -346,7 +359,7 @@ export function MatchRow({
                                                                 setSelectedTotalLine(line);
                                                                 setIsDropdownOpen(false);
                                                             }}
-                                                            className="w-full text-left px-2 py-2 text-[10px] text-foreground/80 hover:bg-accent hover:text-foreground block border-b border-border/50 last:border-0"
+                                                            className="w-full text-left px-2 py-2 text-[10px] text-foreground/80 hover:bg-foreground/[0.05] hover:text-foreground block border-b border-border/50 last:border-0"
                                                         >
                                                             {line}
                                                         </button>
@@ -359,7 +372,7 @@ export function MatchRow({
                                 {/* Odds for Selected Line */}
                                 {selectedTotalLine ? (
                                     <>
-                                        <div className="w-12 sm:w-14 flex items-center justify-center">
+                                        <div className="flex w-[52px] items-center justify-center sm:w-[62px]">
                                             <OddsButton
                                                 label={`O`}
                                                 odds={match.extendedOdds?.totalPoints?.[`Over ${selectedTotalLine}`] ?? null}
@@ -373,10 +386,10 @@ export function MatchRow({
                                                 sportType={match.sportType}
                                                 tournamentName={match.tournamentName || undefined}
                                                 stage={match.stage}
-                                                className="h-full w-full rounded-none bg-transparent hover:bg-accent border-0"
+                                                className="h-full w-full"
                                             />
                                         </div>
-                                        <div className="w-12 sm:w-14 flex items-center justify-center border-r border-border/50">
+                                        <div className="flex w-[52px] items-center justify-center sm:w-[62px]">
                                             <OddsButton
                                                 label={`U`}
                                                 odds={match.extendedOdds?.totalPoints?.[`Under ${selectedTotalLine}`] ?? null}
@@ -390,17 +403,17 @@ export function MatchRow({
                                                 sportType={match.sportType}
                                                 tournamentName={match.tournamentName || undefined}
                                                 stage={match.stage}
-                                                className="h-full w-full rounded-none bg-transparent hover:bg-accent border-0"
+                                                className="h-full w-full"
                                             />
                                         </div>
                                     </>
                                 ) : (
                                     <>
-                                        <div className="w-12 sm:w-14 flex items-center justify-center">
-                                            <OddsButton label="O" odds={null} matchId={match.id} marketName="Total Points" matchLabel={matchLabel} className="h-full w-full border-0" />
+                                        <div className="flex w-[52px] items-center justify-center sm:w-[62px]">
+                                            <OddsButton label="O" odds={null} matchId={match.id} marketName="Total Points" matchLabel={matchLabel} className="h-full w-full" />
                                         </div>
-                                        <div className="w-12 sm:w-14 flex items-center justify-center border-r border-border/50" >
-                                            <OddsButton label="U" odds={null} matchId={match.id} marketName="Total Points" matchLabel={matchLabel} className="h-full w-full border-0" />
+                                        <div className="flex w-[52px] items-center justify-center sm:w-[62px]" >
+                                            <OddsButton label="U" odds={null} matchId={match.id} marketName="Total Points" matchLabel={matchLabel} className="h-full w-full" />
                                         </div>
                                     </>
                                 )}
@@ -413,7 +426,7 @@ export function MatchRow({
                                     const spreadLine = match.extendedOdds?.handicap?.[`${p.name}`] || 0;
                                     const spreadLabel = spreadLine >= 0 ? `+${spreadLine}` : spreadLine.toString();
                                     return (
-                                        <div key={p.schoolId} className="w-16 sm:w-20 md:w-24 flex items-center justify-center border-r border-border/50 last:border-0 h-full">
+                                        <div key={p.schoolId} className="flex w-[56px] items-center justify-center sm:w-[64px] md:w-[76px] border-r border-border/50 last:border-0 h-full">
                                             <OddsButton
                                                 label={spreadLabel}
                                                 odds={match.extendedOdds?.handicap?.[p.name] ?? null}
@@ -431,7 +444,7 @@ export function MatchRow({
                                                 sportType={match.sportType}
                                                 tournamentName={match.tournamentName || undefined}
                                                 stage={match.stage}
-                                                className="h-full w-full rounded-none bg-transparent hover:bg-accent border-0"
+                                                className="h-full w-full"
                                             />
                                         </div>
                                     )
@@ -442,14 +455,14 @@ export function MatchRow({
                         {activeMarket === 'round_winner' && match.sportType === 'quiz' && match.extendedOdds && Object.keys(match.extendedOdds).some(k => k.startsWith('round')) && (
                             <div className="flex items-center">
                                 {/* Round Selector */}
-                                <div className="relative w-16 sm:w-20 border-r border-border/50 h-full">
+                                <div className="relative w-[56px] shrink-0 border-r border-border/50 sm:w-[64px]">
                                     <button
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             haptics.light();
                                             setIsDropdownOpen(!isDropdownOpen);
                                         }}
-                                        className="w-full h-full flex flex-col items-center justify-center px-1 text-[9px] font-bold text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+                                        className="w-full h-full flex flex-col items-center justify-center px-1 text-[9px] font-bold text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05] transition-colors"
                                     >
                                         <span className="text-[7px] uppercase opacity-50">ROUND</span>
                                         <div className="flex items-center gap-0.5">
@@ -471,7 +484,7 @@ export function MatchRow({
                                                         setSelectedRound(r);
                                                         setIsDropdownOpen(false);
                                                     }}
-                                                    className="w-full text-left px-2 py-2 text-[10px] text-foreground/80 hover:bg-accent hover:text-foreground block border-b border-border/50 last:border-0"
+                                                    className="w-full text-left px-2 py-2 text-[10px] text-foreground/80 hover:bg-foreground/[0.05] hover:text-foreground block border-b border-border/50 last:border-0"
                                                 >
                                                     {r}
                                                 </button>
@@ -487,7 +500,7 @@ export function MatchRow({
 
                         {activeMarket === 'winning_margin' && (
                             <>
-                                <div className="w-12 sm:w-14 flex items-center justify-center">
+                                <div className="flex w-[52px] items-center justify-center sm:w-[62px]">
                                     <OddsButton
                                         label="1-10"
                                         odds={match.extendedOdds?.winningMargin?.["1-10"] ?? null}
@@ -498,10 +511,10 @@ export function MatchRow({
                                         isSelected={checkSelected(`${match.id}-Winning Margin-1-10`)}
                                         isCorrelated={checkIsCorrelated?.(match.id, "Winning Margin")}
                                         sportType={match.sportType}
-                                        className="h-full w-full rounded-none bg-transparent hover:bg-accent border-0"
+                                        className="h-full w-full"
                                     />
                                 </div>
-                                <div className="w-12 sm:w-14 flex items-center justify-center">
+                                <div className="flex w-[52px] items-center justify-center sm:w-[62px]">
                                     <OddsButton
                                         label="11-25"
                                         odds={match.extendedOdds?.winningMargin?.["11-25"] ?? null}
@@ -512,10 +525,10 @@ export function MatchRow({
                                         isSelected={checkSelected(`${match.id}-Winning Margin-11-25`)}
                                         isCorrelated={checkIsCorrelated?.(match.id, "Winning Margin")}
                                         sportType={match.sportType}
-                                        className="h-full w-full rounded-none bg-transparent hover:bg-accent border-0"
+                                        className="h-full w-full"
                                     />
                                 </div>
-                                <div className="w-12 sm:w-14 flex items-center justify-center">
+                                <div className="flex w-[52px] items-center justify-center sm:w-[62px]">
                                     <OddsButton
                                         label="26+"
                                         odds={match.extendedOdds?.winningMargin?.["26+"] ?? null}
@@ -526,7 +539,7 @@ export function MatchRow({
                                         isSelected={checkSelected(`${match.id}-Winning Margin-26+`)}
                                         isCorrelated={checkIsCorrelated?.(match.id, "Winning Margin")}
                                         sportType={match.sportType}
-                                        className="h-full w-full rounded-none bg-transparent hover:bg-accent border-0"
+                                        className="h-full w-full"
                                     />
                                 </div>
                             </>
@@ -538,14 +551,14 @@ export function MatchRow({
                         ].includes(activeMarket) && match.extendedOdds && (
                                 activeMarket === 'highest_scoring_round' && match.extendedOdds.highestScoringRound ? (
                                     <>
-                                        <div className="w-12 sm:w-14 md:w-16 flex items-center justify-center">
-                                            <OddsButton label="R1" odds={match.extendedOdds?.highestScoringRound?.["Round 1"] ?? null} matchId={match.id} marketName="Highest Scoring Round" matchLabel={matchLabel} showLabel onClick={onOddsClick} isSelected={checkSelected(`${match.id}-Highest Scoring Round-Round 1`)} isCorrelated={checkIsCorrelated?.(match.id, "Highest Scoring Round")} sportType={match.sportType} className="h-full w-full bg-transparent border-0" />
+                                        <div className="flex w-[52px] items-center justify-center sm:w-[62px] md:w-[72px]">
+                                            <OddsButton label="R1" odds={match.extendedOdds?.highestScoringRound?.["Round 1"] ?? null} matchId={match.id} marketName="Highest Scoring Round" matchLabel={matchLabel} showLabel onClick={onOddsClick} isSelected={checkSelected(`${match.id}-Highest Scoring Round-Round 1`)} isCorrelated={checkIsCorrelated?.(match.id, "Highest Scoring Round")} sportType={match.sportType} className="h-full w-full" />
                                         </div>
-                                        <div className="w-12 sm:w-14 md:w-16 flex items-center justify-center">
-                                            <OddsButton label="R2&3" odds={match.extendedOdds?.highestScoringRound?.["Rounds 2 & 3"] ?? null} matchId={match.id} marketName="Highest Scoring Round" matchLabel={matchLabel} showLabel onClick={onOddsClick} isSelected={checkSelected(`${match.id}-Highest Scoring Round-Rounds 2 & 3`)} isCorrelated={checkIsCorrelated?.(match.id, "Highest Scoring Round")} sportType={match.sportType} className="h-full w-full bg-transparent border-0" />
+                                        <div className="flex w-[52px] items-center justify-center sm:w-[62px] md:w-[72px]">
+                                            <OddsButton label="R2&3" odds={match.extendedOdds?.highestScoringRound?.["Rounds 2 & 3"] ?? null} matchId={match.id} marketName="Highest Scoring Round" matchLabel={matchLabel} showLabel onClick={onOddsClick} isSelected={checkSelected(`${match.id}-Highest Scoring Round-Rounds 2 & 3`)} isCorrelated={checkIsCorrelated?.(match.id, "Highest Scoring Round")} sportType={match.sportType} className="h-full w-full" />
                                         </div>
-                                        <div className="w-12 sm:w-14 md:w-16 flex items-center justify-center">
-                                            <OddsButton label="R4&5" odds={match.extendedOdds?.highestScoringRound?.["Rounds 4 & 5"] ?? null} matchId={match.id} marketName="Highest Scoring Round" matchLabel={matchLabel} showLabel onClick={onOddsClick} isSelected={checkSelected(`${match.id}-Highest Scoring Round-Rounds 4 & 5`)} isCorrelated={checkIsCorrelated?.(match.id, "Highest Scoring Round")} sportType={match.sportType} className="h-full w-full bg-transparent border-0" />
+                                        <div className="flex w-[52px] items-center justify-center sm:w-[62px] md:w-[72px]">
+                                            <OddsButton label="R4&5" odds={match.extendedOdds?.highestScoringRound?.["Rounds 4 & 5"] ?? null} matchId={match.id} marketName="Highest Scoring Round" matchLabel={matchLabel} showLabel onClick={onOddsClick} isSelected={checkSelected(`${match.id}-Highest Scoring Round-Rounds 4 & 5`)} isCorrelated={checkIsCorrelated?.(match.id, "Highest Scoring Round")} sportType={match.sportType} className="h-full w-full" />
                                         </div>
                                     </>
                                 ) : (
@@ -553,7 +566,7 @@ export function MatchRow({
                                     match.extendedOdds?.[activeMarket.replace(/_([a-z])/g, (g) => g[1].toUpperCase())] && (
                                         Object.entries(match.extendedOdds?.[activeMarket.replace(/_([a-z])/g, (g) => g[1].toUpperCase())] || {}).length > 0 ? (
                                             Object.entries(match.extendedOdds?.[activeMarket.replace(/_([a-z])/g, (g) => g[1].toUpperCase())] || {}).map(([key, odd]) => (
-                                                <div key={key} className="w-12 sm:w-14 md:w-16 flex items-center justify-center">
+                                                <div key={key} className="flex w-[52px] items-center justify-center sm:w-[62px] md:w-[72px]">
                                                     <OddsButton
                                                         label={key}
                                                         odds={odd as number}
@@ -567,7 +580,7 @@ export function MatchRow({
                                                         sportType={match.sportType}
                                                         tournamentName={match.tournamentName || undefined}
                                                         stage={match.stage}
-                                                        className="h-full w-full rounded-none bg-transparent hover:bg-accent border-0"
+                                                        className="h-full w-full"
                                                     />
                                                 </div>
                                             ))
@@ -590,7 +603,7 @@ export function MatchRow({
                         haptics.light();
                         onMoreClick?.(match);
                     }}
-                    className="w-10 sm:w-12 flex flex-col items-center justify-center border-l border-border/50 hover:bg-accent transition-colors cursor-pointer self-stretch group/more"
+                    className="hidden w-9 flex-col items-center justify-center border-l border-border/50 transition-colors hover:bg-foreground/[0.05] cursor-pointer group/more sm:flex"
                 >
                     <ChevronRight className="h-4 w-4 text-muted-foreground group-hover/more:text-primary group-hover/more:translate-x-0.5 transition-all" />
                     <span className="text-[7px] text-muted-foreground font-black group-hover/more:text-foreground transition-colors mt-0.5">MORE</span>

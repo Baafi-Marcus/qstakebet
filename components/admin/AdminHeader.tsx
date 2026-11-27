@@ -9,11 +9,11 @@ export function AdminHeader() {
     const { data: session } = useSession()
 
     return (
-        <header className="h-[70px] bg-background border-b border-border/50 px-4 md:px-8 flex items-center justify-between sticky top-0 z-50">
+        <header className="sticky top-0 z-50 flex h-[70px] items-center justify-between border-b border-border/50 bg-background/90 px-4 backdrop-blur-xl md:px-8">
             <div className="flex items-center gap-2 md:gap-4">
-                <div className="flex items-center gap-2 bg-primary/10 px-3 py-1.5 rounded-xl border border-primary/20">
-                    <ShieldCheck className="h-5 w-5 text-primary" />
-                    <span className="text-xs font-black text-foreground uppercase tracking-widest mt-0.5">Admin</span>
+                <div className="brand-gradient flex items-center gap-2 rounded-xl px-3 py-1.5 text-white shadow-lg shadow-primary/25">
+                    <ShieldCheck className="h-5 w-5" />
+                    <span className="mt-0.5 text-xs font-black uppercase tracking-widest">Admin</span>
                 </div>
                 <Link href="/" className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] hover:text-foreground transition-colors">
                     Main Site

@@ -1,15 +1,14 @@
 "use client"
 
 import { useState, useMemo, useEffect } from "react"
-import { Trophy, Search, Filter, Calendar } from "lucide-react"
+import { createPortal } from "react-dom"
+import { Calendar, Search, X, RotateCcw, Trophy, Sparkles } from "lucide-react"
 import { Match } from "@/lib/types"
 import { MatchRow } from "@/components/ui/MatchRow"
 import { MatchDetailsModal } from "@/components/ui/MatchDetailsModal"
 import { useBetSlip } from "@/lib/store/useBetSlip"
-import { SkeletonMatch } from "@/components/ui/SkeletonComponents"
 import { cn } from "@/lib/utils"
 import { haptics } from "@/lib/haptics"
-import { AdBannerCarousel } from "@/components/home/AdBannerCarousel"
 
 interface HomeClientProps {
     initialMatches: Match[]
@@ -49,15 +48,36 @@ function getDateGroupLabel(date: Date): string {
     }
 }
 
+// "10:00 AM" -> minutes from midnight, so the earliest kick-off can be shown.
+function startTimeToMinutes(value?: string): number {
+    if (!value) return Number.MAX_SAFE_INTEGER;
+    const match = value.match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+    if (!match) return Number.MAX_SAFE_INTEGER;
+    let hours = parseInt(match[1], 10);
+    const minutes = parseInt(match[2], 10);
+    const meridiem = match[3]?.toUpperCase();
+    if (meridiem === "PM" && hours !== 12) hours += 12;
+    if (meridiem === "AM" && hours === 12) hours = 0;
+    return hours * 60 + minutes;
+}
+
+const DATE_TABS = [
+    { id: 'today', label: 'Today' },
+    { id: 'tomorrow', label: 'Tomorrow' },
+    { id: 'upcoming', label: 'Later' },
+    { id: 'all', label: 'All' }
+] as const
+
 export function HomeClient({ initialMatches }: HomeClientProps) {
     const [activeMarket, setActiveMarket] = useState<'winner' | 'total_points'>('winner')
     const [activeLevel, setActiveLevel] = useState<'shs' | 'university' | 'all'>('university')
     const [activeDateTab, setActiveDateTab] = useState<'today' | 'tomorrow' | 'upcoming' | 'all'>('all')
     const [searchQuery, setSearchQuery] = useState("")
+    const [isSearchOpen, setIsSearchOpen] = useState(false)
     const [selectedMatchForDetails, setSelectedMatchForDetails] = useState<Match | null>(null)
     const { addSelection, selections } = useBetSlip()
 
-    const filteredMatches = initialMatches.filter(m => {
+    const filteredMatches = useMemo(() => initialMatches.filter(m => {
         const matchesLevel = activeLevel === 'all' || m.level === activeLevel
         const matchesSearch = m.stage.toLowerCase().includes(searchQuery.toLowerCase()) ||
             m.participants.some(p => p.name.toLowerCase().includes(searchQuery.toLowerCase()))
@@ -87,7 +107,7 @@ export function HomeClient({ initialMatches }: HomeClientProps) {
         }
 
         return matchesLevel && matchesSearch && dateMatch
-    })
+    }), [initialMatches, activeLevel, searchQuery, activeDateTab])
 
     // Group matches by date
     const groupedMatches = useMemo(() => {
@@ -139,32 +159,56 @@ export function HomeClient({ initialMatches }: HomeClientProps) {
         return selections.some(s => s.selectionId === selectionId)
     }
 
+    // Only offer markets that MatchRow can actually render odds for, otherwise
+    // selecting a pill leaves the odds columns empty.
     const availableMarkets = useMemo(() => {
-        const markets = new Set<string>();
-        markets.add('winner');
-        markets.add('total_points');
+        const SUPPORTED_MARKETS: Record<string, string> = {
+            winner: 'Match Winner',
+            total_points: 'Total Points',
+            handicap: 'Handicap',
+            winning_margin: 'Winning Margin',
+            round_winner: 'Round Winner',
+            highest_scoring_round: 'Highest Scoring Round',
+            perfect_round: 'Perfect Round',
+            shutout_round: 'Shutout Round',
+            comeback_win: 'Comeback Win',
+            comeback_team: 'Comeback Team',
+            lead_changes: 'Lead Changes',
+            first_bonus: 'First Bonus',
+            late_surge: 'Late Surge',
+            h2h: 'Head to Head',
+            podium: 'Podium'
+        }
+
+        const EXTENDED_KEY_TO_MARKET: Record<string, string> = {
+            totalPoints: 'total_points',
+            handicap: 'handicap',
+            winningMargin: 'winning_margin',
+            highestScoringRound: 'highest_scoring_round',
+            perfectRound: 'perfect_round',
+            shutoutRound: 'shutout_round',
+            comebackWin: 'comeback_win',
+            comebackTeam: 'comeback_team',
+            leadChanges: 'lead_changes',
+            firstBonus: 'first_bonus',
+            lateSurge: 'late_surge',
+            h2h: 'h2h',
+            podium: 'podium'
+        }
+
+        const found = new Set<string>(['winner'])
         filteredMatches.forEach(m => {
-            if (m.extendedOdds) {
-                Object.keys(m.extendedOdds).forEach(k => {
-                    // Map common keys to friendly IDs
-                    if (k === 'winningMargin') markets.add('winning_margin');
-                    else if (k === 'highestScoringRound') markets.add('highest_scoring_round');
-                    else if (k === 'roundWinner') markets.add('round_winner');
-                    else if (k === 'perfectRound') markets.add('perfect_round');
-                    else if (k === 'shutoutRound') markets.add('shutout_round');
-                    else if (k === 'comebackWin') markets.add('comeback_win');
-                    else if (k === 'leadChanges') markets.add('lead_changes');
-                    else markets.add(k);
-                });
-            }
-        });
-        return Array.from(markets).map(m => ({
-            id: m,
-            label: m === 'winner' ? 'Match Winner' :
-                m === 'total_points' ? 'Total Points' :
-                    m.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').trim()
-        }));
-    }, [filteredMatches]);
+            if (!m.extendedOdds) return
+            Object.keys(m.extendedOdds).forEach(k => {
+                if (EXTENDED_KEY_TO_MARKET[k]) found.add(EXTENDED_KEY_TO_MARKET[k])
+                if (k.toLowerCase().includes('round') && k.toLowerCase().includes('winner')) found.add('round_winner')
+            })
+        })
+
+        return Object.entries(SUPPORTED_MARKETS)
+            .filter(([id]) => found.has(id))
+            .map(([id, label]) => ({ id, label }))
+    }, [filteredMatches])
 
     // Reset active market if not available in current filtered matches
     useEffect(() => {
@@ -174,187 +218,201 @@ export function HomeClient({ initialMatches }: HomeClientProps) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [availableMarkets]);
 
-    const [isRefreshing, setIsRefreshing] = useState(false)
-    const [pullDistance, setPullDistance] = useState(0)
-    const [startY, setStartY] = useState(0)
+    // Portal target: the modal must escape PullToRefresh's transformed container,
+    // otherwise position:fixed is relative to it and the sheet lands off-screen.
+    const [isMounted, setIsMounted] = useState(false)
+    useEffect(() => { setIsMounted(true) }, [])
 
-    const handleTouchStart = (e: React.TouchEvent) => {
-        if (window.scrollY === 0) {
-            setStartY(e.touches[0].clientY)
-        }
-    }
+    const nextKickoff = useMemo(() => {
+        const upcoming = filteredMatches
+            .filter(m => !m.isLive && m.status !== 'finished' && m.status !== 'pending' && m.startTime)
+            .sort((a, b) => startTimeToMinutes(a.startTime) - startTimeToMinutes(b.startTime))
+        return upcoming[0]?.startTime ?? null
+    }, [filteredMatches])
 
-    const handleTouchMove = (e: React.TouchEvent) => {
-        if (startY === 0) return
-        const currentY = e.touches[0].clientY
-        const distance = currentY - startY
-        if (distance > 0 && distance < 150 && window.scrollY === 0) {
-            setPullDistance(distance)
-        }
-    }
+    const liveCount = useMemo(() => filteredMatches.filter(m => m.isLive).length, [filteredMatches])
 
-    const handleTouchEnd = () => {
-        if (pullDistance > 80) {
-            onRefresh()
-        }
-        setPullDistance(0)
-        setStartY(0)
-    }
+    const filtersAreDefault = activeLevel === 'university' && activeDateTab === 'all' && searchQuery === ""
 
-    const onRefresh = () => {
-        setIsRefreshing(true)
-        // Simulate background refresh
-        setTimeout(() => {
-            setIsRefreshing(false)
-        }, 1500)
+    const resetFilters = () => {
+        haptics.light()
+        setActiveLevel('university')
+        setActiveDateTab('all')
+        setSearchQuery("")
+        setActiveMarket('winner')
     }
 
     return (
-        <div
-            className="max-w-[1400px] mx-auto p-3 sm:p-4 md:p-6 lg:p-8 space-y-6 sm:space-y-10 relative"
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={handleTouchEnd}
-        >
-            {/* Pull to Refresh Indicator */}
-            <div
-                className="absolute top-0 left-0 right-0 flex justify-center pointer-events-none transition-all duration-200"
-                style={{
-                    transform: `translateY(${pullDistance - 40}px)`,
-                    opacity: pullDistance / 80
-                }}
-            >
-                <div className="bg-purple-600 p-2 rounded-full shadow-lg shadow-purple-600/20">
-                    <Filter className={cn("h-4 w-4 text-white", pullDistance > 80 ? "animate-spin" : "rotate-180")} />
-                </div>
-            </div>
+        <div className="w-full">
+            {/* Competition hero */}
+            <section className="mx-auto w-full max-w-[1400px] px-3 pt-3 sm:px-4 sm:pt-4 md:px-6 lg:px-8">
+                <div className="relative overflow-hidden rounded-3xl border border-border/60 bg-card/40 p-4 sm:p-6">
+                    <div aria-hidden className="pointer-events-none absolute -right-12 -top-20 h-48 w-48 rounded-full bg-primary/20 blur-3xl" />
+                    <div aria-hidden className="pointer-events-none absolute -bottom-24 left-1/4 h-40 w-40 rounded-full bg-violet-600/20 blur-3xl" />
 
-            {/* Level Switcher */}
-            <div className="flex justify-center mb-2">
-                <div className="flex p-1 bg-slate-950/50 border border-white/5 rounded-2xl">
-                    {[
-                        { id: 'university', label: 'UDL Campus' },
-                        { id: 'all', label: 'All Fixtures' }
-                    ].map((level) => (
-                        <button
-                            key={level.id}
-                            onClick={() => {
-                                haptics.light();
-                                setActiveLevel(level.id as any);
-                            }}
-                            className={cn(
-                                "px-6 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all",
-                                activeLevel === level.id
-                                    ? "bg-purple-600 text-white shadow-lg shadow-purple-900/40"
-                                    : "text-slate-500 hover:text-slate-300"
-                            )}
-                        >
-                            {level.label}
-                        </button>
-                    ))}
-                </div>
-            </div>
+                    <div className="relative flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1">
+                                <span className="relative flex h-1.5 w-1.5">
+                                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
+                                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
+                                </span>
+                                <span className="text-[9px] font-black uppercase tracking-[0.18em] text-primary">
+                                    {liveCount > 0 ? `${liveCount} live now` : "UDL Campus · 26/27"}
+                                </span>
+                            </div>
 
-            {/* Conditional Filters & Search */}
-            {initialMatches.length > 0 && (
-                <>
-                    {/* Date Tabs */}
-                    <div className="flex justify-center -mt-4">
-                        <div className="flex gap-2 p-1 bg-slate-900/40 border border-white/5 rounded-xl">
+                            <h1 className="font-display text-[22px] font-black leading-none tracking-tight text-foreground sm:text-3xl">
+                                {activeLevel === 'university' ? 'Campus Fixtures' : 'All Fixtures'}
+                            </h1>
+                        </div>
+
+                        <div className="flex shrink-0 rounded-xl border border-border/50 bg-muted/30 p-0.5">
                             {[
-                                { id: 'today', label: 'Today' },
-                                { id: 'tomorrow', label: 'Tomorrow' },
-                                { id: 'upcoming', label: 'Upcoming' },
+                                { id: 'university', label: 'UDL' },
                                 { id: 'all', label: 'All' }
-                            ].map((tab) => (
+                            ].map((level) => (
                                 <button
-                                    key={tab.id}
+                                    key={level.id}
                                     onClick={() => {
                                         haptics.light();
-                                        setActiveDateTab(tab.id as any);
+                                        setActiveLevel(level.id as any);
                                     }}
                                     className={cn(
-                                        "px-4 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-all",
-                                        activeDateTab === tab.id
-                                            ? "bg-slate-800 text-white shadow-sm"
-                                            : "text-slate-500 hover:text-slate-400"
+                                        "rounded-lg px-3 py-1.5 text-[10px] font-black uppercase tracking-wider transition-all",
+                                        activeLevel === level.id
+                                            ? "brand-gradient text-white shadow-lg shadow-primary/25"
+                                            : "text-muted-foreground hover:text-foreground"
                                     )}
                                 >
-                                    {tab.label}
+                                    {level.label}
                                 </button>
                             ))}
                         </div>
                     </div>
 
-                    {/* Market Controls */}
-                    <div className="flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6">
-                        <div className="flex bg-slate-950/80 border border-white/5 overflow-x-auto no-scrollbar py-2 px-4 -mx-4 md:-mx-8 w-full md:w-auto rounded-xl md:rounded-full">
-                            <div className="flex items-center gap-3 min-w-max">
-                                {availableMarkets.map((m) => (
+                    <div className="relative mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-semibold text-muted-foreground">
+                        <span className="tabular">{filteredMatches.length} fixtures</span>
+                        <span className="h-1 w-1 rounded-full bg-border" />
+                        <span className="tabular">{availableMarkets.length} {availableMarkets.length === 1 ? 'market' : 'markets'}</span>
+                        {nextKickoff && (
+                            <>
+                                <span className="h-1 w-1 rounded-full bg-border" />
+                                <span>Kick-off {nextKickoff}</span>
+                            </>
+                        )}
+                    </div>
+                </div>
+            </section>
+
+            {/* Sticky filter deck */}
+            {initialMatches.length > 0 && (
+                <div className="sticky top-14 z-30 mt-3 border-y border-border/50 bg-background/90 backdrop-blur-xl md:top-16">
+                    <div className="mx-auto w-full max-w-[1400px] space-y-2 px-3 py-2.5 sm:px-4 md:px-6 lg:px-8">
+                        <div className="flex items-center gap-2">
+                            <div className="no-scrollbar flex flex-1 items-center gap-1 overflow-x-auto rounded-xl bg-muted/30 p-1 md:flex-none" role="tablist" aria-label="Filter fixtures by date">
+                                {DATE_TABS.map((tab) => (
                                     <button
-                                        key={m.id}
+                                        key={tab.id}
+                                        role="tab"
+                                        aria-selected={activeDateTab === tab.id}
                                         onClick={() => {
                                             haptics.light();
-                                            setActiveMarket(m.id as any);
+                                            setActiveDateTab(tab.id as any);
                                         }}
                                         className={cn(
-                                            "px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-[0.1em] transition-all border whitespace-nowrap",
-                                            activeMarket === m.id
-                                                ? "bg-purple-600 border-purple-400 text-white shadow-lg shadow-purple-900/20"
-                                                : "bg-slate-900/50 border-white/5 text-slate-500 hover:text-slate-300"
+                                            "whitespace-nowrap rounded-lg px-4 py-1.5 text-[10px] font-black uppercase tracking-wider transition-all md:px-5",
+                                            activeDateTab === tab.id
+                                                ? "bg-card text-foreground shadow-sm ring-1 ring-border/70"
+                                                : "text-muted-foreground hover:text-foreground"
                                         )}
                                     >
-                                        {m.label.toUpperCase()}
+                                        {tab.label}
                                     </button>
                                 ))}
                             </div>
+
+                            <button
+                                onClick={() => {
+                                    haptics.light();
+                                    setIsSearchOpen(open => !open)
+                                }}
+                                aria-label={isSearchOpen ? "Close search" : "Search fixtures"}
+                                aria-expanded={isSearchOpen}
+                                className={cn(
+                                    "grid h-9 w-9 shrink-0 place-items-center rounded-xl border transition-colors",
+                                    isSearchOpen || searchQuery
+                                        ? "border-primary/40 bg-primary/10 text-primary"
+                                        : "border-border/60 bg-card/50 text-muted-foreground hover:text-foreground"
+                                )}
+                            >
+                                <Search className="h-4 w-4" />
+                            </button>
                         </div>
 
-                        <div className="flex items-center gap-2 sm:gap-4 w-full md:w-auto">
-                            <div className="relative flex-1 md:w-64">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500" />
+                        {isSearchOpen && (
+                            <div className="relative animate-in fade-in slide-in-from-top-1 duration-200">
+                                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                                 <input
+                                    autoFocus
                                     type="text"
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
-                                    placeholder="Search..."
-                                    className="w-full bg-slate-900/50 border border-white/5 rounded-xl py-2.5 pl-10 pr-4 text-xs sm:text-sm text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+                                    placeholder="Search department or stage…"
+                                    className="h-10 w-full rounded-xl border border-border/60 bg-card/60 pl-9 pr-9 text-sm text-foreground placeholder:text-muted-foreground/70 focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20"
                                 />
+                                {searchQuery && (
+                                    <button
+                                        onClick={() => setSearchQuery("")}
+                                        aria-label="Clear search"
+                                        className="absolute right-2 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-md text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                                    >
+                                        <X className="h-3.5 w-3.5" />
+                                    </button>
+                                )}
                             </div>
+                        )}
+
+                        <div className={cn("no-scrollbar fade-r items-center gap-1.5 overflow-x-auto pb-0.5", availableMarkets.length > 0 ? "flex" : "hidden")}>
+                            {availableMarkets.map((m) => (
+                                <button
+                                    key={m.id}
+                                    onClick={() => {
+                                        haptics.light();
+                                        setActiveMarket(m.id as any);
+                                    }}
+                                    className={cn(
+                                        "whitespace-nowrap rounded-full border px-3 py-1.5 text-[10px] font-black uppercase tracking-wider transition-all",
+                                        activeMarket === m.id
+                                            ? "brand-gradient border-transparent text-white shadow-lg shadow-primary/25"
+                                            : "border-border/50 bg-card/40 text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                                    )}
+                                >
+                                    {m.label}
+                                </button>
+                            ))}
                         </div>
                     </div>
-                </>
+                </div>
             )}
 
-            {/* Matches List - Grouped by Date */}
-            <div className="space-y-6 sm:space-y-8">
-                {isRefreshing ? (
-                    <div className="space-y-4">
-                        <div className="flex items-center gap-3 px-4">
-                            <Calendar className="h-5 w-5 text-purple-500 animate-pulse" />
-                            <div className="h-6 w-48 bg-slate-800 animate-pulse rounded" />
-                        </div>
-                        <div className="space-y-3">
-                            {[1, 2, 3].map(i => <SkeletonMatch key={i} />)}
-                        </div>
-                    </div>
-                ) : groupedMatches.length > 0 ? (
+            {/* Fixture list */}
+            <div className="mx-auto w-full max-w-[1400px] px-3 pt-4 sm:px-4 md:px-6 lg:px-8">
+                {groupedMatches.length > 0 ? (
                     groupedMatches.map((group) => (
-                        <div key={group.label} className="space-y-3 sm:space-y-4">
-                            {/* Date Header */}
-                            <div className="flex items-center gap-2 sm:gap-3 px-2 sm:px-4">
-                                <Calendar className="h-4 w-4 sm:h-5 sm:w-5 text-purple-500" />
-                                <h2 className="text-sm sm:text-xl font-black text-white uppercase tracking-tight">
+                        <section key={group.label} className="mb-5 last:mb-2">
+                            <header className="mb-2 flex items-center gap-2 px-0.5">
+                                <Calendar className="h-3.5 w-3.5 text-primary" />
+                                <h2 className="text-[11px] font-black uppercase tracking-[0.14em] text-foreground">
                                     {group.label}
                                 </h2>
-                                <div className="flex-1 h-px bg-white/5" />
-                                <span className="text-[9px] sm:text-xs font-bold text-slate-500 uppercase tracking-widest">
-                                    {group.matches.length} {group.matches.length === 1 ? 'Match' : 'Matches'}
+                                <span className="tabular rounded-full border border-border/60 bg-muted/30 px-1.5 py-0.5 text-[9px] font-black text-muted-foreground">
+                                    {group.matches.length}
                                 </span>
-                            </div>
+                                <div className="h-px flex-1 bg-border/50" />
+                            </header>
 
-                            {/* Matches in this group */}
-                            <div className="bg-slate-900/20 border border-white/5 rounded-2xl sm:rounded-[2.5rem] overflow-hidden divide-y divide-white/5">
+                            <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
                                 {group.matches.map((match) => (
                                     <MatchRow
                                         key={match.id}
@@ -366,28 +424,51 @@ export function HomeClient({ initialMatches }: HomeClientProps) {
                                     />
                                 ))}
                             </div>
-                        </div>
+                        </section>
                     ))
                 ) : (
-                    <div className="p-20 text-center space-y-4 bg-slate-900/20 rounded-3xl border border-dashed border-white/5">
-                        <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mx-auto">
-                            <Trophy className="h-8 w-8 text-slate-700" />
+                    <div className="mt-6 flex flex-col items-center gap-4 rounded-3xl border border-dashed border-border/70 bg-card/30 px-6 py-14 text-center">
+                        <div className="grid h-14 w-14 place-items-center rounded-2xl border border-border/60 bg-muted/40">
+                            <Trophy className="h-6 w-6 text-muted-foreground" />
                         </div>
                         <div className="space-y-1">
-                            <p className="text-white font-bold">No matches found</p>
-                            <p className="text-slate-500 text-xs uppercase tracking-widest font-black">Adjust your filters or search</p>
+                            <p className="text-sm font-black text-foreground">No fixtures match these filters</p>
+                            <p className="text-[11px] font-semibold text-muted-foreground">
+                                Try another day, market or search term.
+                            </p>
                         </div>
+                        {!filtersAreDefault && (
+                            <button
+                                onClick={resetFilters}
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-border/70 bg-card/70 px-3.5 py-2 text-[10px] font-black uppercase tracking-wider text-foreground transition-colors hover:border-primary/40"
+                            >
+                                <RotateCcw className="h-3 w-3" /> Reset filters
+                            </button>
+                        )}
+                    </div>
+                )}
+
+                {initialMatches.length === 0 && (
+                    <div className="mt-6 flex flex-col items-center gap-3 rounded-3xl border border-dashed border-border/70 bg-card/30 px-6 py-14 text-center">
+                        <div className="grid h-14 w-14 place-items-center rounded-2xl border border-border/60 bg-muted/40">
+                            <Sparkles className="h-6 w-6 text-primary" />
+                        </div>
+                        <p className="text-sm font-black text-foreground">Fixtures drop soon</p>
+                        <p className="max-w-xs text-[11px] font-semibold text-muted-foreground">
+                            Matchday odds go live at 10:00 AM. Check back for the next campus round.
+                        </p>
                     </div>
                 )}
             </div>
 
-            {selectedMatchForDetails && (
+            {selectedMatchForDetails && isMounted && createPortal(
                 <MatchDetailsModal
                     match={selectedMatchForDetails}
                     onClose={() => setSelectedMatchForDetails(null)}
                     onOddsClick={addSelection}
                     checkSelected={checkSelected}
-                />
+                />,
+                document.body
             )}
         </div>
     )

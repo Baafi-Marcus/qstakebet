@@ -60,7 +60,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
         <SessionProvider>
             <BetSlipProvider>
                 <SplashScreen>
-                    <div className="min-h-screen flex flex-col bg-background">
+                    <div className={`min-h-screen flex flex-col bg-background ${isAuthPage ? "" : "pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] lg:pb-0"}`}>
                         {/* Sticky Main Header */}
                         <Header />
 

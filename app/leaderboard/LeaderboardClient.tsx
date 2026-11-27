@@ -97,19 +97,22 @@ export function LeaderboardClient({
     }
 
     return (
-        <div className="max-w-4xl mx-auto px-4 py-8">
+        <div className="mx-auto max-w-4xl px-4 py-6 md:py-8">
             {/* Header banner */}
-            <div className="relative mb-8 rounded-3xl p-6 md:p-8 overflow-hidden bg-card border border-border shadow-xl">
-                <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="relative mb-6 overflow-hidden rounded-3xl border border-border/60 bg-card/50 p-5 md:p-7">
+                <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-primary/10 blur-3xl" />
+                <div className="relative z-10 flex flex-col justify-between gap-4 md:flex-row md:items-center">
                     <div>
-                        <div className="flex items-center gap-2 mb-2">
-                            <Trophy className="h-6 w-6 text-yellow-400" />
-                            <span className="text-xs font-black tracking-widest text-muted-foreground uppercase">Quiz Managers Rankings</span>
+                        <div className="mb-2 flex items-center gap-2">
+                            <span className="brand-gradient grid h-8 w-8 place-items-center rounded-xl text-white shadow-lg shadow-primary/25">
+                                <Trophy className="h-4 w-4" />
+                            </span>
+                            <span className="text-[10px] font-black uppercase tracking-[0.2em] brand-text">Quiz Managers Rankings</span>
                         </div>
-                        <h1 className="text-3xl font-extrabold font-russo text-foreground">
+                        <h1 className="font-russo text-2xl uppercase tracking-tight text-foreground md:text-3xl">
                             Leaderboard Standings
                         </h1>
-                        <p className="text-muted-foreground text-sm mt-1">
+                        <p className="mt-1 text-sm text-muted-foreground">
                             Who holds the bragging rights? Check rankings across Ghana.
                         </p>
                     </div>
@@ -131,13 +134,13 @@ export function LeaderboardClient({
             )}
 
             {/* Tab toggles */}
-            <div className="flex bg-card border border-border/50 p-1.5 rounded-2xl mb-6 flex-wrap md:flex-nowrap gap-1 md:gap-0">
+            <div className="mb-5 flex flex-wrap gap-1 rounded-2xl border border-border/60 bg-card/40 p-1.5 md:flex-nowrap">
                 {!isQFActive && !isSFActive && !isGFActive && (
                     <button
                         onClick={() => setActiveTab("weekly")}
                         className={`flex-1 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-standard flex items-center justify-center gap-2 cursor-pointer ${
                             activeTab === "weekly"
-                                ? "bg-primary text-white"
+                                ? "brand-gradient text-white shadow-lg shadow-primary/25"
                                 : "text-muted-foreground hover:text-foreground"
                         }`}
                     >
@@ -151,17 +154,17 @@ export function LeaderboardClient({
                     }}
                     className={`flex-1 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-standard flex items-center justify-center gap-2 cursor-pointer ${
                         activeTab === "playoff"
-                            ? "bg-foreground text-background"
+                            ? "brand-gradient text-white shadow-lg shadow-primary/25"
                             : "text-muted-foreground hover:text-foreground"
                     }`}
                 >
-                    <Trophy className="h-4 w-4 shrink-0" /> Play off
+                                            <Trophy className="h-4 w-4 shrink-0" /> Playoffs
                 </button>
                 <button
                     onClick={() => setActiveTab("lifetime")}
                     className={`flex-1 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-standard flex items-center justify-center gap-2 cursor-pointer ${
-                        activeTab === "lifetime"
-                            ? "bg-primary text-white"
+                                                    activeTab === "lifetime"
+                                ? "brand-gradient text-white shadow-lg shadow-primary/25"
                             : "text-muted-foreground hover:text-foreground"
                     }`}
                 >
@@ -171,12 +174,12 @@ export function LeaderboardClient({
 
             {/* Playoff stage sub-tabs */}
             {activeTab === "playoff" && (
-                <div className="flex bg-card border border-border/50 p-1.5 rounded-2xl mb-6 gap-1">
+                <div className="mb-5 flex gap-1 rounded-2xl border border-border/60 bg-card/40 p-1.5">
                     <button
                         onClick={() => setPlayoffStage("quarter_final")}
                         className={`flex-1 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-standard flex items-center justify-center gap-2 cursor-pointer ${
                             playoffStage === "quarter_final"
-                                ? "bg-amber-500 text-slate-950"
+                                ? "brand-gradient text-white shadow-lg shadow-primary/25"
                                 : "text-muted-foreground hover:text-foreground"
                         }`}
                     >
@@ -186,7 +189,7 @@ export function LeaderboardClient({
                         onClick={() => setPlayoffStage("semi_final")}
                         className={`flex-1 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-standard flex items-center justify-center gap-2 cursor-pointer ${
                             playoffStage === "semi_final"
-                                ? "bg-pink-600 text-white"
+                                ? "brand-gradient text-white shadow-lg shadow-primary/25"
                                 : "text-muted-foreground hover:text-foreground"
                         }`}
                     >
@@ -196,7 +199,7 @@ export function LeaderboardClient({
                         onClick={() => setPlayoffStage("grand_final")}
                         className={`flex-1 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-standard flex items-center justify-center gap-2 cursor-pointer ${
                             playoffStage === "grand_final"
-                                ? "bg-yellow-500 text-slate-950"
+                                ? "brand-gradient text-white shadow-lg shadow-primary/25"
                                 : "text-muted-foreground hover:text-foreground"
                         }`}
                     >
@@ -219,7 +222,7 @@ export function LeaderboardClient({
                                         ? "bg-foreground text-background border-foreground"
                                         : gw.hasOngoing
                                             ? "bg-card text-primary border-primary/40 hover:bg-primary/10"
-                                            : "bg-card text-muted-foreground border-border/50 hover:text-foreground hover:bg-accent"
+                                            : "bg-card text-muted-foreground border-border/50 hover:text-foreground hover:bg-foreground/[0.04]"
                                 }`}
                             >
                                 {gw.hasOngoing && (
@@ -236,7 +239,7 @@ export function LeaderboardClient({
             )}
 
             {/* Leaderboard Table Card */}
-            <div className="bg-card border border-border/50 rounded-3xl overflow-hidden shadow-2xl">
+            <div className="overflow-hidden rounded-2xl border border-border/60 bg-card/40">
 
                 {/* Table Header */}
                 <div className="grid grid-cols-12 px-6 py-4 bg-muted border-b border-border/50 text-[10px] font-black uppercase text-muted-foreground tracking-wider">
@@ -256,8 +259,8 @@ export function LeaderboardClient({
                             return (
                                 <div
                                     key={index}
-                                    className={`grid grid-cols-12 px-6 py-4.5 items-center transition-colors hover:bg-accent ${
-                                        rank <= 3 ? "bg-accent/50" : ""
+                                    className={`grid grid-cols-12 px-6 py-4.5 items-center transition-colors hover:bg-foreground/[0.04] ${
+                                        rank <= 3 ? "bg-amber-500/[0.07]" : ""
                                     }`}
                                 >
                                     <div className="col-span-2 flex justify-center">
