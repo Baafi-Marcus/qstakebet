@@ -9,7 +9,7 @@ import { rateLimit } from "@/lib/rate-limit"
 import { RegisterUserSchema, RegisterAdminSchema } from "@/lib/validators"
 import { formatPhoneNumber, formatToInternational } from "@/lib/phone-utils"
 
-const WELCOME_SMS = "Welcome to QSTAKEfantasy! Your NSMQ Fantasy account is ready. Draft your school squad and climb the leaderboard!"
+const WELCOME_SMS = "Welcome to QSTAKEbet! Your account is active. Explore matches, build your betslip, and win big!"
 
 export async function registerUser(data: {
     email: string

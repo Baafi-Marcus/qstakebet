@@ -529,12 +529,14 @@ export async function calculateInitialOdds(schoolIds: string[], sportType: strin
         if (t.length > 0 && t[0].level) level = t[0].level;
     }
 
-    // ACSES/University Rules: Higher Margin, Tight Realistic Caps
+    // ACSES/University Rules vs Standard:
+    // Every match must have distinct, varied odds reflecting team strength and matchups.
+    // House favor is guaranteed via overround margin (10% to 15%).
+    // Odds can span up to 100.00 for severe underdogs/longshots while keeping min odd at 1.05.
     const isUniversity = level === 'university';
-    const effectiveMargin = isUniversity ? 0.15 : Math.max(0.10, margin);
-    // Sportsbook calibration: ensure odds aren't unrealistically inflated or too tiny
-    const minOdd = 1.10;
-    const maxOdd = isUniversity ? 3.80 : 5.50;
+    const effectiveMargin = isUniversity ? 0.12 : Math.max(0.10, margin);
+    const minOdd = 1.05;
+    const maxOdd = 100.00;
 
     // 1. Fetch persistent school rating from schoolStrengths if available
     let baseStrengths: Array<{ schoolId: string; rating: any }> = [];
@@ -617,7 +619,9 @@ export async function calculateInitialOdds(schoolIds: string[], sportType: strin
             }
         }
 
-        let power = baseRating;
+        // Match variance: incorporate subtle ID-hash offset so every matchup has nuanced, non-identical odds
+        const hashSeed = (id.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0) % 7) - 3; // -3 to +3
+        let power = Math.max(15, baseRating + hashSeed);
 
         // Apply Tournament or Global Form Multiplier
         const live = liveStats.find(l => l.schoolId === id);

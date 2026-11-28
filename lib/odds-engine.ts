@@ -72,8 +72,8 @@ export async function recalculateOdds(matchId: string) {
             // Odd = 1 / Probability
             const finalOdd = 1 / normalizedProb
 
-            // Limit odds shift to realistic sportsbook bounds (prevent extreme 100.0 odds)
-            finalOdds[sid] = Math.max(1.10, Math.min(8.50, Math.round(finalOdd * 100) / 100))
+            // Limit odds shift to broad sportsbook bounds (up to 100.00 for longshots, min 1.05)
+            finalOdds[sid] = Math.max(1.05, Math.min(100.00, Math.round(finalOdd * 100) / 100))
         })
 
         // 4. Update database

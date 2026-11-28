@@ -24,8 +24,8 @@ const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit" });
 const russo = Russo_One({ weight: "400", subsets: ["latin"], variable: "--font-russo" });
 
 export const metadata: Metadata = {
-  title: "QSTAKEbet - NSMQ Fantasy Platform",
-  description: "Free NSMQ fantasy game - draft your school squad, earn points every matchday and climb the leaderboard",
+  title: "QSTAKEbet - Sportsbook & Prediction Platform",
+  description: "Next-gen sports and academic prediction platform - bet on sports, tournaments, and real-time matchups.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
