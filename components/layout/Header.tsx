@@ -40,12 +40,25 @@ export function Header() {
     const isDark = theme === "dark"
 
     React.useEffect(() => {
-        if (status === "authenticated") {
-            getUserWalletBalance().then(data => {
-                setBalance(data.balance)
-            })
+        const updateBalance = () => {
+            if (status === "authenticated") {
+                getUserWalletBalance().then(data => {
+                    setBalance(data.balance)
+                })
+            }
         }
-    }, [status])
+
+        updateBalance()
+
+        // Listen for wallet updates across tabs or after placing bets / deposits
+        window.addEventListener("wallet-updated", updateBalance)
+        window.addEventListener("focus", updateBalance)
+
+        return () => {
+            window.removeEventListener("wallet-updated", updateBalance)
+            window.removeEventListener("focus", updateBalance)
+        }
+    }, [status, pathname])
 
     const handleLogout = () => {
         setIsLogoutConfirmOpen(true)

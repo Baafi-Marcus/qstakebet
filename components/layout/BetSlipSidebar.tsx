@@ -648,6 +648,9 @@ export function BetSlipSidebar() {
                                                             setLastBetId(`B-${Math.random().toString(36).substr(2, 6).toUpperCase()}`)
                                                             setIsSuccess(true)
                                                             clearSlip()
+                                                            if (typeof window !== "undefined") {
+                                                                window.dispatchEvent(new Event("wallet-updated"))
+                                                            }
                                                         }
                                                     } else {
                                                         const finalBonus = useBonus ? Math.min(bonusAmount, stake) : 0
@@ -664,6 +667,9 @@ export function BetSlipSidebar() {
                                                             setLastBetId(successResult.betId || "B-" + Math.random().toString(36).substr(2, 6).toUpperCase())
                                                             setIsSuccess(true)
                                                             clearSlip()
+                                                            if (typeof window !== "undefined") {
+                                                                window.dispatchEvent(new Event("wallet-updated"))
+                                                            }
                                                         } else {
                                                             const resultWithError = result as { success: false; error: string }
                                                             setError(resultWithError.error || "Failed to place bet")

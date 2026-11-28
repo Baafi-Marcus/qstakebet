@@ -91,9 +91,17 @@ export async function getUserProfileSummary() {
             columns: { name: true, username: true, phone: true, createdAt: true, email: true, phoneVerified: true }
         })
 
+        const walletRows = await db.select().from(wallets).where(eq(wallets.userId, userId)).limit(1)
+        const wallet = walletRows[0] || { balance: 0, bonusBalance: 0, lockedBalance: 0 }
+
         return {
             success: true,
             user,
+            wallet: {
+                balance: wallet.balance,
+                bonusBalance: wallet.bonusBalance,
+                lockedBalance: wallet.lockedBalance
+            }
         }
     } catch (e) {
         return { success: false, error: "Internal Error" }

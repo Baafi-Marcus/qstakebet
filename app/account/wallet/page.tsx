@@ -54,7 +54,25 @@ export default function WalletPage() {
             </div>
 
             {/* Balance cards */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="surface-card rounded-2xl p-5 border border-primary/20 bg-primary/[0.03]">
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                        <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary/10 text-primary">
+                            <WalletIcon className="h-4.5 w-4.5" />
+                        </span>
+                        <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[8px] font-black uppercase tracking-widest text-primary">
+                            Available Cash
+                        </span>
+                    </div>
+                    <p className="text-[10px] font-black uppercase tracking-[0.18em] text-muted-foreground">Available Balance</p>
+                    <p className="tabular mt-1 text-3xl font-black tracking-tight text-foreground">
+                        GHS {wallet.balance.toFixed(2)}
+                    </p>
+                    <p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
+                        Funds ready to bet or withdraw
+                    </p>
+                </div>
+
                 <div className="surface-card rounded-2xl p-5">
                     <div className="mb-3 flex items-center justify-between gap-2">
                         <span className="grid h-9 w-9 place-items-center rounded-xl bg-amber-500/10 text-amber-500">
@@ -75,8 +93,11 @@ export default function WalletPage() {
 
                 <div className="surface-card rounded-2xl p-5">
                     <div className="mb-3 flex items-center justify-between gap-2">
-                        <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary/10 text-primary">
+                        <span className="grid h-9 w-9 place-items-center rounded-xl bg-muted text-muted-foreground">
                             <Clock className="h-4.5 w-4.5" />
+                        </span>
+                        <span className="rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 text-[8px] font-black uppercase tracking-widest text-muted-foreground">
+                            In-Transit
                         </span>
                     </div>
                     <p className="text-[10px] font-black uppercase tracking-[0.18em] text-muted-foreground">Locked Balance</p>
@@ -84,7 +105,7 @@ export default function WalletPage() {
                         GHS {wallet.lockedBalance.toFixed(2)}
                     </p>
                     <p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
-                        Funds pending withdrawal or turnover
+                        Funds pending withdrawal payout
                     </p>
                 </div>
             </div>

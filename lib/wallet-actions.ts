@@ -7,7 +7,7 @@ import { auth } from "@/lib/auth"
 
 export async function getUserWalletBalance() {
     const session = await auth()
-    if (!session?.user?.id) return { balance: 0, bonusBalance: 0 }
+    if (!session?.user?.id) return { balance: 0, bonusBalance: 0, lockedBalance: 0 }
 
     const userWallet = await db.select()
         .from(wallets)
@@ -17,9 +17,10 @@ export async function getUserWalletBalance() {
     if (userWallet.length > 0) {
         return {
             balance: userWallet[0].balance,
-            bonusBalance: userWallet[0].bonusBalance
+            bonusBalance: userWallet[0].bonusBalance,
+            lockedBalance: userWallet[0].lockedBalance
         }
     }
 
-    return { balance: 0, bonusBalance: 0 }
+    return { balance: 0, bonusBalance: 0, lockedBalance: 0 }
 }
