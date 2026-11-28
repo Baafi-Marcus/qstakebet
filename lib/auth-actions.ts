@@ -1,7 +1,7 @@
 "use server"
 
 import { db } from "@/lib/db"
-import { users } from "@/lib/db/schema"
+import { users, wallets } from "@/lib/db/schema"
 import { eq, or, sql } from "drizzle-orm"
 import bcrypt from "bcryptjs"
 import { signIn } from "@/lib/auth"
@@ -99,6 +99,21 @@ export async function registerUser(data: {
             return { success: false, error: "Failed to create user" }
         }
 
+        // Initialize user wallet immediately upon creation
+        try {
+            await db.insert(wallets).values({
+                id: `wlt-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+                userId: newUser[0].id,
+                balance: 0,
+                bonusBalance: 0,
+                lockedBalance: 0,
+                turnoverWagered: 0,
+                currency: "GHS",
+            })
+        } catch (e) {
+            console.error("Wallet init error on registration:", e)
+        }
+
         // Auto sign in with canonical phone
         await signIn("credentials", {
             phone: cleanPhone,
@@ -176,6 +191,21 @@ export async function registerAdmin(data: {
             return { success: false, error: "Failed to create admin" }
         }
 
+        // Initialize admin wallet
+        try {
+            await db.insert(wallets).values({
+                id: `wlt-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+                userId: newUser[0].id,
+                balance: 0,
+                bonusBalance: 0,
+                lockedBalance: 0,
+                turnoverWagered: 0,
+                currency: "GHS",
+            })
+        } catch (e) {
+            console.error("Admin wallet init error on registration:", e)
+        }
+
         // Auto sign in with canonical phone
         await signIn("credentials", {
             phone: cleanPhone,
@@ -206,21 +236,42 @@ export async function resetPassword(data: {
     }
 
     try {
-        // 1. Check if user exists (SMS OTP verification temporarily disabled due to delivery issues)
+        const { formatPhoneNumber, formatToInternational, isValidGhanaPhone } = await import("@/lib/phone-utils")
+        const rawPhone = (data.phone || "").replace(/\s+/g, "")
+        const cleanPhone = formatPhoneNumber(rawPhone)
+        const intlPhone = formatToInternational(rawPhone)
+
+        if (!isValidGhanaPhone(cleanPhone)) {
+            return { success: false, error: "Please enter a valid Ghanaian Mobile Money phone number" }
+        }
+
+        if (!data.password || data.password.length < 6) {
+            return { success: false, error: "Password must be at least 6 characters" }
+        }
+
+        // 1. Check if user exists across all standard phone representations
         const user = await db.query.users.findFirst({
-            where: eq(users.phone, data.phone)
+            where: or(
+                eq(users.phone, cleanPhone),
+                eq(users.phone, rawPhone),
+                eq(users.phone, intlPhone)
+            )
         })
 
         if (!user) {
-            return { success: false, error: "No account found with this phone number" }
+            return { success: false, error: "No account found with this phone number. Please check the number or register." }
         }
 
         // 2. Hash new password
         const passwordHash = await bcrypt.hash(data.password, 10)
 
-        // 3. Update user
+        // 3. Update user password and ensure phone is in canonical format
         await db.update(users)
-            .set({ passwordHash })
+            .set({ 
+                passwordHash,
+                phone: cleanPhone,
+                updatedAt: new Date()
+            })
             .where(eq(users.id, user.id))
 
         // 4. Success

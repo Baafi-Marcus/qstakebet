@@ -4,6 +4,7 @@ import { db } from "@/lib/db"
 import { users, schools, bets, wallets, transactions, bonuses, matches } from "@/lib/db/schema"
 import { eq, asc, desc, sql, ne, and, gt, inArray } from "drizzle-orm"
 import { auth } from "@/lib/auth"
+import { getOrCreateWallet } from "@/lib/wallet-actions"
 
 /**
  * Lightweight school list for pickers (e.g. chat school badge).
@@ -183,8 +184,7 @@ export async function getUserWalletDetails() {
 
     try {
         const userId = session.user.id
-        const walletRows = await db.select().from(wallets).where(eq(wallets.userId, userId)).limit(1)
-        const wallet = walletRows[0]
+        const wallet = await getOrCreateWallet(userId)
 
         const history = await db.select()
             .from(transactions)
@@ -195,9 +195,9 @@ export async function getUserWalletDetails() {
         return {
             success: true,
             wallet: {
-                balance: wallet?.balance || 0,
-                bonusBalance: wallet?.bonusBalance || 0,
-                lockedBalance: wallet?.lockedBalance || 0
+                balance: wallet.balance || 0,
+                bonusBalance: wallet.bonusBalance || 0,
+                lockedBalance: wallet.lockedBalance || 0
             },
             transactions: history
         }

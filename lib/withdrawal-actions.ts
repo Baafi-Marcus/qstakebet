@@ -6,6 +6,7 @@ import { eq, and } from "drizzle-orm"
 import { auth } from "@/lib/auth"
 import { paystackClient } from "@/lib/paystack-client"
 import { detectPaymentMethod, formatPhoneNumber } from "@/lib/phone-utils"
+import { getOrCreateWallet } from "@/lib/wallet-actions"
 
 const MIN_WITHDRAWAL = 1; // 1 GHS
 const MAX_WITHDRAWAL = 1000; // 1000 GHS
@@ -87,9 +88,7 @@ export async function requestWithdrawal(amount: number): Promise<WithdrawalResul
             return { success: false, error: "Please verify your phone number first" };
         }
 
-        const wallet = await db.query.wallets.findFirst({
-            where: eq(wallets.userId, userId)
-        });
+        const wallet = await getOrCreateWallet(userId);
 
         if (!wallet) {
             return { success: false, error: "Wallet not found" };

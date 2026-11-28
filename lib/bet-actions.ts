@@ -118,10 +118,21 @@ export async function placeBet(stake: number, selections: SelectionInput[], bonu
     try {
         return await db.transaction(async (tx) => {
             // 1. Get user wallet and check balance
-            const userWallets = await tx.select().from(wallets).where(eq(wallets.userId, userId)).limit(1)
+            let userWallets = await tx.select().from(wallets).where(eq(wallets.userId, userId)).limit(1)
 
             if (!userWallets.length) {
-                throw new Error("Wallet not found")
+                // Auto-create wallet if user registered before automatic wallet provisioning
+                const newWalletId = `wlt-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`
+                const created = await tx.insert(wallets).values({
+                    id: newWalletId,
+                    userId,
+                    balance: 0,
+                    bonusBalance: 0,
+                    lockedBalance: 0,
+                    turnoverWagered: 0,
+                    currency: "GHS",
+                }).returning()
+                userWallets = created
             }
 
             const wallet = userWallets[0]

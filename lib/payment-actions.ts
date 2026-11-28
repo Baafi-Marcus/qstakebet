@@ -7,6 +7,7 @@ import { eq, sql } from "drizzle-orm"
 import { FINANCE_LIMITS } from "./constants"
 import { auth } from "@/lib/auth"
 import { confirmPaystackDeposit, type ConfirmDepositResult } from "./payment/confirm-deposit"
+import { getOrCreateWallet } from "./wallet-actions"
 
 /**
  * Origin used for Paystack callbacks. The live request host wins so production
@@ -48,11 +49,8 @@ export async function createDeposit(data: {
         const userId = session.user.id
         const email = session.user.email
 
-        // 1. Get user wallet
-        const wallet = await db.select().from(wallets).where(eq(wallets.userId, userId)).limit(1)
-        if (!wallet.length) {
-            return { success: false, error: "Wallet not found" }
-        }
+        // 1. Get or auto-create user wallet
+        const userWallet = await getOrCreateWallet(userId)
 
         // 2. Generate a unique reference
         const reference = `dep-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
@@ -62,11 +60,11 @@ export async function createDeposit(data: {
         await db.insert(transactions).values({
             id: txnId,
             userId,
-            walletId: wallet[0].id,
+            walletId: userWallet.id,
             type: "deposit",
             amount,
-            balanceBefore: wallet[0].balance,
-            balanceAfter: wallet[0].balance, // Balance stays same until confirmed
+            balanceBefore: userWallet.balance,
+            balanceAfter: userWallet.balance, // Balance stays same until confirmed
             paymentReference: reference,
             paymentStatus: "pending",
             paymentMethod: "paystack",
