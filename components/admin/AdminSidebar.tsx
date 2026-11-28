@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 
 export const navItems = [
     { name: "Intelligence", href: "/admin", icon: LayoutDashboard },
+    { name: "Withdrawals", href: "/admin/withdrawals", icon: CreditCard },
     { name: "Verify Scores", href: "/admin/verify-results", icon: Megaphone },
     { name: "User Registry", href: "/admin/users", icon: Users },
     { name: "Banners & Ads", href: "/admin/announcements", icon: Photo },
@@ -31,7 +32,7 @@ export function AdminSidebar() {
                 <div>
                     <div className="text-[10px] font-black text-muted-foreground/70 uppercase tracking-[0.2em] mb-4 px-4">Core Management</div>
                     <div className="space-y-1">
-                        {navItems.slice(0, 4).map((item) => (
+                        {navItems.slice(0, 5).map((item) => (
                             <Link
                                 key={item.href}
                                 href={item.href}
@@ -52,7 +53,7 @@ export function AdminSidebar() {
                 <div>
                     <div className="text-[10px] font-black text-muted-foreground/70 uppercase tracking-[0.2em] mb-4 px-4">Assets & Logs</div>
                     <div className="space-y-1">
-                        {navItems.slice(4).map((item) => (
+                        {navItems.slice(5).map((item) => (
                             <Link
                                 key={item.href}
                                 href={item.href}
