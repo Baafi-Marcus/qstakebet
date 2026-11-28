@@ -522,17 +522,21 @@ export async function deleteMatch(id: string) {
  * If strengths don't exist, it defaults to balanced odds with margin.
  */
 export async function calculateInitialOdds(schoolIds: string[], sportType: string, gender: string, tournamentId?: string, margin: number = 0.1) {
-    // Determine level for constraints
+    // Determine level and tournament profile for constraints
     let level = 'shs';
+    let tournamentName = '';
     if (tournamentId) {
-        const t = await db.select({ level: tournaments.level }).from(tournaments).where(eq(tournaments.id, tournamentId)).limit(1);
-        if (t.length > 0 && t[0].level) level = t[0].level;
+        const t = await db.select({ level: tournaments.level, name: tournaments.name }).from(tournaments).where(eq(tournaments.id, tournamentId)).limit(1);
+        if (t.length > 0) {
+            if (t[0].level) level = t[0].level;
+            if (t[0].name) tournamentName = t[0].name;
+        }
     }
 
-    // ACSES/University Rules vs Standard:
-    // Every match must have distinct, varied odds reflecting team strength and matchups.
-    // House favor is guaranteed via overround margin (10% to 15%).
-    // Odds can span up to 100.00 for severe underdogs/longshots while keeping min odd at 1.05.
+    // ACSES/University/UDL Rules vs Standard:
+    // UDL fixtures or campus leagues often run short formats (10-15 mins) where low scoring and draws are very prevalent.
+    // The engine detects this from tournament profile and historical match results, reducing draw odds down into house-calibrated ranges (e.g. 2.05 - 2.80).
+    const isUDL = tournamentName.toLowerCase().includes('udl') || (tournamentId ? tournamentId.toLowerCase().includes('udl') : false);
     const isUniversity = level === 'university';
     const effectiveMargin = isUniversity ? 0.12 : Math.max(0.10, margin);
     const minOdd = 1.05;
@@ -570,9 +574,20 @@ export async function calculateInitialOdds(schoolIds: string[], sportType: strin
         globalStats = [];
     }
 
+    let tournamentDrawRate: number | null = null;
+    let tMatches: any[] = [];
     if (tournamentId) {
-        // Calculate dynamic form from this tournament's settled/finished matches
-        const tMatches = await db.select().from(matches).where(eq(matches.tournamentId, tournamentId));
+        // Calculate dynamic form and tournament draw frequency from settled/finished matches
+        tMatches = await db.select().from(matches).where(eq(matches.tournamentId, tournamentId));
+        const finishedTMatches = tMatches.filter(m => m.status === 'finished' || m.status === 'settled');
+        if (finishedTMatches.length >= 3) {
+            const drawsInTournament = finishedTMatches.filter(m => {
+                const res = m.result as any;
+                return res?.winner === 'X' || res?.winner === 'draw';
+            }).length;
+            tournamentDrawRate = drawsInTournament / finishedTMatches.length;
+        }
+
         const schoolsInvolved = schoolIds;
 
         liveStats = schoolsInvolved.map(id => {
@@ -593,10 +608,12 @@ export async function calculateInitialOdds(schoolIds: string[], sportType: strin
             // Form multiplier: base 1.0. Wins boost rating, losses temper it, goal diff scales it.
             const gd = gf - ga;
             const formMultiplier = 1.0 + (wins * 0.08) - (losses * 0.06) + (gd * 0.015);
+            const drawRate = schoolMatches.length > 0 ? (draws / schoolMatches.length) : null;
             return {
                 schoolId: id,
                 currentForm: Math.max(0.65, Math.min(1.65, formMultiplier)),
-                matchesPlayed: schoolMatches.length
+                matchesPlayed: schoolMatches.length,
+                drawRate
             };
         });
     }
@@ -652,12 +669,41 @@ export async function calculateInitialOdds(schoolIds: string[], sportType: strin
 
     // 4. Add Draw odd for relevant sports (football, handball, etc.)
     if (sportType === "football" || sportType === "handball") {
-        // Draw calibrated between 3.00 and 3.35 depending on team parity
         const powers = schoolPowers.map(s => s.power);
         const powerDiff = Math.abs((powers[0] || 50) - (powers[1] || 50));
-        // If teams are evenly matched, draw probability is higher (lower odd ~3.00), else ~3.30
-        const drawOdd = powerDiff < 10 ? 3.05 : (powerDiff < 25 ? 3.20 : 3.40);
-        odds["X"] = drawOdd;
+
+        // Base draw probability: in standard 90-min football ~26-30% (~3.20 - 3.40 odds).
+        // If teams are closely matched (low powerDiff), draw chance rises.
+        let impliedDrawProb = powerDiff < 10 ? 0.31 : (powerDiff < 25 ? 0.28 : 0.25);
+
+        // UDL / Short-format adjustment:
+        // UDL matches are 10-15 minute fixtures where matches are tight and low-scoring, causing draws to occur significantly more often (~38% - 46%).
+        if (isUDL) {
+            impliedDrawProb = Math.max(impliedDrawProb, 0.40); // Baseline ~40% draw rate in UDL
+        }
+
+        // Tournament empirical feedback: if this tournament's past settled matches exhibit high draw tendency
+        if (tournamentDrawRate !== null) {
+            // Blend empirical tournament draw rate (40% weight) with implied model probability (60% weight)
+            impliedDrawProb = (impliedDrawProb * 0.60) + (tournamentDrawRate * 0.40);
+        }
+
+        // Individual team draw tendencies: check if both teams have high draw history
+        const teamDrawRates = liveStats.map(ls => ls.drawRate).filter((dr): dr is number => dr !== null);
+        if (teamDrawRates.length >= 2) {
+            const avgTeamDrawRate = (teamDrawRates[0] + teamDrawRates[1]) / 2;
+            if (avgTeamDrawRate > 0.35) {
+                impliedDrawProb += Math.min(0.08, (avgTeamDrawRate - 0.35) * 0.5);
+            }
+        }
+
+        // Apply house margin overround (effectiveMargin)
+        // Draw odd = (1 / ImpliedProb) * (1 - effectiveMargin)
+        // High draw chance (e.g. 40% - 46%) drops the odd to between 2.05 and 2.50.
+        // Standard draw chance (26% - 30%) yields 2.95 - 3.40.
+        const rawDrawOdd = (1 / Math.max(0.10, Math.min(0.55, impliedDrawProb))) * (1 - effectiveMargin);
+        const calibratedDrawOdd = Math.max(1.85, Math.min(3.50, Math.round(rawDrawOdd * 100) / 100));
+        odds["X"] = calibratedDrawOdd;
     }
 
     return odds;
