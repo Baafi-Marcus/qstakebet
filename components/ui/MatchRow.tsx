@@ -25,21 +25,28 @@ function getInitials(name: string): string {
 interface MatchRowProps {
     match: Match
     activeMarket:
-    'winner' |
-    'total_points' |
-    'handicap' |
-    'winning_margin' |
-    'highest_scoring_round' |
-    'round_winner' |
-    'perfect_round' |
-    'shutout_round' |
-    'first_bonus' |
-    'comeback_win' |
-    'comeback_team' |
-    'lead_changes' |
-    'late_surge' |
-    'h2h' |
-    'podium'
+    | 'winner'
+    | 'total_points'
+    | 'double_chance'
+    | 'btts'
+    | 'draw_no_bet'
+    | 'clean_sheet'
+    | 'odd_even'
+    | 'no_goal'
+    | 'handicap'
+    | 'winning_margin'
+    | 'highest_scoring_round'
+    | 'round_winner'
+    | 'perfect_round'
+    | 'shutout_round'
+    | 'first_bonus'
+    | 'comeback_win'
+    | 'comeback_team'
+    | 'lead_changes'
+    | 'late_surge'
+    | 'h2h'
+    | 'podium'
+    | string
     isSimulating?: boolean
     isFinished?: boolean
     currentScores?: [number, number, number]
@@ -589,8 +596,9 @@ export function MatchRow({
                             </>
                         )}
 
-                        {/* Generic Prop Rendering for simple Yes/No or 3-way */}
+                        {/* Generic or Football/UDL Prop Rendering */}
                         {[
+                            'double_chance', 'btts', 'draw_no_bet', 'clean_sheet', 'odd_even', 'no_goal',
                             'highest_scoring_round', 'perfect_round', 'shutout_round', 'comeback_win', 'lead_changes', 'h2h', 'podium'
                         ].includes(activeMarket) && match.extendedOdds && (
                                 activeMarket === 'highest_scoring_round' && match.extendedOdds.highestScoringRound ? (
@@ -605,32 +613,44 @@ export function MatchRow({
                                             <OddsButton label="R4&5" odds={match.extendedOdds?.highestScoringRound?.["Rounds 4 & 5"] ?? null} matchId={match.id} marketName="Highest Scoring Round" matchLabel={matchLabel} showLabel onClick={onOddsClick} isSelected={checkSelected(`${match.id}-Highest Scoring Round-Rounds 4 & 5`)} isCorrelated={checkIsCorrelated?.(match.id, "Highest Scoring Round")} sportType={match.sportType} className="h-full w-full" />
                                         </div>
                                     </>
-                                ) : (
-                                    // Default fallback for Yes/No props or generic single-row make sure data exists
-                                    match.extendedOdds?.[activeMarket.replace(/_([a-z])/g, (g) => g[1].toUpperCase())] && (
-                                        Object.entries(match.extendedOdds?.[activeMarket.replace(/_([a-z])/g, (g) => g[1].toUpperCase())] || {}).length > 0 ? (
-                                            Object.entries(match.extendedOdds?.[activeMarket.replace(/_([a-z])/g, (g) => g[1].toUpperCase())] || {}).map(([key, odd]) => (
-                                                <div key={key} className="flex w-[52px] items-center justify-center sm:w-[62px] md:w-[72px]">
-                                                    <OddsButton
-                                                        label={key}
-                                                        odds={odd as number}
-                                                        matchId={match.id}
-                                                        marketName={normalizeMarketName(activeMarket)} // Safe Title Case
-                                                        matchLabel={matchLabel}
-                                                        showLabel={true}
-                                                        onClick={onOddsClick}
-                                                        isSelected={checkSelected(`${match.id}-${normalizeMarketName(activeMarket)}-${key}`)} // Consistent ID
-                                                        isCorrelated={checkIsCorrelated?.(match.id, normalizeMarketName(activeMarket))}
-                                                        sportType={match.sportType}
-                                                        tournamentName={match.tournamentName || undefined}
-                                                        stage={match.stage}
-                                                        className="h-full w-full"
-                                                    />
-                                                </div>
-                                            ))
-                                        ) : null
-                                    )
-                                )
+                                ) : (() => {
+                                    // Search extendedOdds matching activeMarket in either camelCase or direct key
+                                    const marketKeys = Object.keys(match.extendedOdds || {});
+                                    const matchingKey = marketKeys.find(k => {
+                                        const lower = k.toLowerCase();
+                                        if (activeMarket === 'double_chance' && lower.includes('double') && lower.includes('chance')) return true;
+                                        if (activeMarket === 'btts' && lower.includes('both') && lower.includes('score')) return true;
+                                        if (activeMarket === 'draw_no_bet' && lower.includes('draw') && lower.includes('bet')) return true;
+                                        if (activeMarket === 'clean_sheet' && lower.includes('clean') && lower.includes('sheet')) return true;
+                                        if (activeMarket === 'odd_even' && lower.includes('odd') && lower.includes('even')) return true;
+                                        if (activeMarket === 'no_goal' && (lower.includes('no goal') || lower.includes('0-0'))) return true;
+                                        return k === activeMarket.replace(/_([a-z])/g, (_, g) => g.toUpperCase());
+                                    });
+
+                                    const oddsData = matchingKey ? (match.extendedOdds[matchingKey] as Record<string, number>) : null;
+                                    if (!oddsData || Object.keys(oddsData).length === 0) return null;
+
+                                    return Object.entries(oddsData).slice(0, 3).map(([key, odd]) => (
+                                        <div key={key} className="flex w-[52px] items-center justify-center sm:w-[62px] md:w-[72px]">
+                                            <OddsButton
+                                                label={key}
+                                                displayLabel={key.length > 6 ? key.slice(0, 5) + '.' : key}
+                                                odds={odd as number}
+                                                matchId={match.id}
+                                                marketName={matchingKey || normalizeMarketName(activeMarket)}
+                                                matchLabel={matchLabel}
+                                                showLabel={true}
+                                                onClick={onOddsClick}
+                                                isSelected={checkSelected(`${match.id}-${matchingKey || normalizeMarketName(activeMarket)}-${key}`)}
+                                                isCorrelated={checkIsCorrelated?.(match.id, matchingKey || normalizeMarketName(activeMarket))}
+                                                sportType={match.sportType}
+                                                tournamentName={match.tournamentName || undefined}
+                                                stage={match.stage}
+                                                className="h-full w-full"
+                                            />
+                                        </div>
+                                    ));
+                                })()
                             )}
 
                         {/* School-based props */}

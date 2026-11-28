@@ -69,9 +69,24 @@ const DATE_TABS = [
 ] as const
 
 export function HomeClient({ initialMatches }: HomeClientProps) {
-    const [activeMarket, setActiveMarket] = useState<'winner' | 'total_points'>('winner')
+    const [activeMarket, setActiveMarket] = useState<string>('winner')
     const [activeLevel, setActiveLevel] = useState<'shs' | 'university' | 'all'>('university')
-    const [activeDateTab, setActiveDateTab] = useState<'today' | 'tomorrow' | 'upcoming' | 'all'>('all')
+
+    // Automatically default to 'today' if any matches are scheduled today or live, otherwise fallback to 'all'
+    const defaultDateTab = useMemo(() => {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const hasTodayMatch = initialMatches.some(m => {
+            if (m.isLive) return true;
+            if (!m.scheduledAt) return false;
+            const d = new Date(m.scheduledAt);
+            d.setHours(0, 0, 0, 0);
+            return d.getTime() === today.getTime();
+        });
+        return hasTodayMatch ? 'today' : 'all';
+    }, [initialMatches]);
+
+    const [activeDateTab, setActiveDateTab] = useState<'today' | 'tomorrow' | 'upcoming' | 'all'>(defaultDateTab)
     const [searchQuery, setSearchQuery] = useState("")
     const [isSearchOpen, setIsSearchOpen] = useState(false)
     const [selectedMatchForDetails, setSelectedMatchForDetails] = useState<Match | null>(null)
@@ -159,55 +174,56 @@ export function HomeClient({ initialMatches }: HomeClientProps) {
         return selections.some(s => s.selectionId === selectionId)
     }
 
-    // Only offer markets that MatchRow can actually render odds for, otherwise
-    // selecting a pill leaves the odds columns empty.
+    // Dynamically derive popular and available markets from current matches
     const availableMarkets = useMemo(() => {
-        const SUPPORTED_MARKETS: Record<string, string> = {
+        const KNOWN_LABELS: Record<string, string> = {
             winner: 'Match Winner',
             total_points: 'Total Points',
+            double_chance: 'Double Chance',
+            btts: 'Both Teams to Score',
+            draw_no_bet: 'Draw No Bet',
             handicap: 'Handicap',
             winning_margin: 'Winning Margin',
             round_winner: 'Round Winner',
             highest_scoring_round: 'Highest Scoring Round',
-            perfect_round: 'Perfect Round',
-            shutout_round: 'Shutout Round',
+            clean_sheet: 'Clean Sheet',
+            odd_even: 'Odd / Even',
+            no_goal: 'No Goal (0-0)',
             comeback_win: 'Comeback Win',
             comeback_team: 'Comeback Team',
-            lead_changes: 'Lead Changes',
             first_bonus: 'First Bonus',
             late_surge: 'Late Surge',
             h2h: 'Head to Head',
             podium: 'Podium'
         }
 
-        const EXTENDED_KEY_TO_MARKET: Record<string, string> = {
-            totalPoints: 'total_points',
-            handicap: 'handicap',
-            winningMargin: 'winning_margin',
-            highestScoringRound: 'highest_scoring_round',
-            perfectRound: 'perfect_round',
-            shutoutRound: 'shutout_round',
-            comebackWin: 'comeback_win',
-            comebackTeam: 'comeback_team',
-            leadChanges: 'lead_changes',
-            firstBonus: 'first_bonus',
-            lateSurge: 'late_surge',
-            h2h: 'h2h',
-            podium: 'podium'
-        }
-
         const found = new Set<string>(['winner'])
         filteredMatches.forEach(m => {
             if (!m.extendedOdds) return
-            Object.keys(m.extendedOdds).forEach(k => {
-                if (EXTENDED_KEY_TO_MARKET[k]) found.add(EXTENDED_KEY_TO_MARKET[k])
-                if (k.toLowerCase().includes('round') && k.toLowerCase().includes('winner')) found.add('round_winner')
+            Object.keys(m.extendedOdds).forEach(rawKey => {
+                const lower = rawKey.toLowerCase()
+                if (lower.includes('double') && lower.includes('chance')) found.add('double_chance')
+                else if (lower.includes('both') && lower.includes('score')) found.add('btts')
+                else if (lower.includes('draw') && lower.includes('bet')) found.add('draw_no_bet')
+                else if (lower.includes('clean') && lower.includes('sheet')) found.add('clean_sheet')
+                else if (lower.includes('total') || lower.includes('over/under')) found.add('total_points')
+                else if (lower.includes('handicap')) found.add('handicap')
+                else if (lower.includes('margin')) found.add('winning_margin')
+                else if (lower.includes('highest') && lower.includes('round')) found.add('highest_scoring_round')
+                else if (lower.includes('round') && lower.includes('winner')) found.add('round_winner')
+                else if (lower.includes('odd') && lower.includes('even')) found.add('odd_even')
+                else if (lower.includes('no goal') || lower.includes('0-0')) found.add('no_goal')
             })
         })
 
-        return Object.entries(SUPPORTED_MARKETS)
-            .filter(([id]) => found.has(id))
-            .map(([id, label]) => ({ id, label }))
+        const result: Array<{ id: string; label: string }> = []
+        found.forEach(id => {
+            result.push({
+                id,
+                label: KNOWN_LABELS[id] || id.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+            })
+        })
+        return result
     }, [filteredMatches])
 
     // Reset active market if not available in current filtered matches

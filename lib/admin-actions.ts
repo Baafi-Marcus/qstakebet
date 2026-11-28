@@ -539,8 +539,11 @@ export async function calculateInitialOdds(schoolIds: string[], sportType: strin
     const isUDL = tournamentName.toLowerCase().includes('udl') || (tournamentId ? tournamentId.toLowerCase().includes('udl') : false);
     const isUniversity = level === 'university';
     const effectiveMargin = isUniversity ? 0.12 : Math.max(0.10, margin);
-    const minOdd = 1.05;
-    const maxOdd = 100.00;
+    // Sportsbook odds calibration: keep competitive, realistic sportsbook prices (no huge inflated odds)
+    // University / short formats stay tightly bounded (1.15 to 3.85, typical of close campus games).
+    // Standard matches allow up to 6.50 for heavy underdogs, avoiding runaway numbers.
+    const minOdd = 1.12;
+    const maxOdd = isUniversity ? 3.85 : 6.50;
 
     // 1. Fetch persistent school rating from schoolStrengths if available
     let baseStrengths: Array<{ schoolId: string; rating: any }> = [];
