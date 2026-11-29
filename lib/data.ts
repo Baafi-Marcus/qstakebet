@@ -18,6 +18,7 @@ function mapDbMatchToMatch(dbMatch: unknown): Match {
         isLive: Boolean(m.isLive),
         isVirtual: Boolean(m.isVirtual),
         stage: (m.stage as string) || "",
+        group: (m.group as string) || (typeof m.stage === 'string' && m.stage.startsWith('Group ') ? m.stage : null),
         sportType: (m.sportType as string) || "football",
         gender: (m.gender as string) || "male",
         participants: (m.participants as Match['participants']) || [],

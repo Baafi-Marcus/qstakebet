@@ -288,9 +288,6 @@ export function HomeClient({ initialMatches }: HomeClientProps) {
                             <GroupStandingsModal
                                 tournamentName="26/27 UDL (University Departmental League)"
                                 matches={initialMatches}
-                                groups={['Group A', 'Group B', 'Group C', 'Group D', 'Group E', 'Group F']}
-                                groupAssignments={{}}
-                                allSchools={[]}
                             />
                             <div className="flex shrink-0 rounded-xl border border-border/50 bg-muted/30 p-0.5">
                                 {[
