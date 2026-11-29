@@ -6,6 +6,7 @@ import { Calendar, Search, X, RotateCcw, Trophy, Sparkles } from "lucide-react"
 import { Match } from "@/lib/types"
 import { MatchRow } from "@/components/ui/MatchRow"
 import { MatchDetailsModal } from "@/components/ui/MatchDetailsModal"
+import { GroupStandingsModal } from "@/components/ui/GroupStandingsModal"
 import { useBetSlip } from "@/lib/store/useBetSlip"
 import { cn } from "@/lib/utils"
 import { haptics } from "@/lib/haptics"
@@ -283,27 +284,36 @@ export function HomeClient({ initialMatches }: HomeClientProps) {
                             </h1>
                         </div>
 
-                        <div className="flex shrink-0 rounded-xl border border-border/50 bg-muted/30 p-0.5">
-                            {[
-                                { id: 'university', label: 'UDL' },
-                                { id: 'all', label: 'All' }
-                            ].map((level) => (
-                                <button
-                                    key={level.id}
-                                    onClick={() => {
-                                        haptics.light();
-                                        setActiveLevel(level.id as any);
-                                    }}
-                                    className={cn(
-                                        "rounded-lg px-3 py-1.5 text-[10px] font-black uppercase tracking-wider transition-all",
-                                        activeLevel === level.id
-                                            ? "brand-gradient text-white shadow-lg shadow-primary/25"
-                                            : "text-muted-foreground hover:text-foreground"
-                                    )}
-                                >
-                                    {level.label}
-                                </button>
-                            ))}
+                        <div className="flex items-center gap-2">
+                            <GroupStandingsModal
+                                tournamentName="26/27 UDL (University Departmental League)"
+                                matches={initialMatches}
+                                groups={['Group A', 'Group B', 'Group C', 'Group D', 'Group E', 'Group F']}
+                                groupAssignments={{}}
+                                allSchools={[]}
+                            />
+                            <div className="flex shrink-0 rounded-xl border border-border/50 bg-muted/30 p-0.5">
+                                {[
+                                    { id: 'university', label: 'UDL' },
+                                    { id: 'all', label: 'All' }
+                                ].map((level) => (
+                                    <button
+                                        key={level.id}
+                                        onClick={() => {
+                                            haptics.light();
+                                            setActiveLevel(level.id as any);
+                                        }}
+                                        className={cn(
+                                            "rounded-lg px-3 py-1.5 text-[10px] font-black uppercase tracking-wider transition-all",
+                                            activeLevel === level.id
+                                                ? "brand-gradient text-white shadow-lg shadow-primary/25"
+                                                : "text-muted-foreground hover:text-foreground"
+                                        )}
+                                    >
+                                        {level.label}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
                     </div>
 
