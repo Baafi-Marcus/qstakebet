@@ -680,32 +680,30 @@ export async function calculateInitialOdds(schoolIds: string[], sportType: strin
         let impliedDrawProb = powerDiff < 10 ? 0.31 : (powerDiff < 25 ? 0.28 : 0.25);
 
         // UDL / Short-format adjustment:
-        // UDL matches are 10-15 minute fixtures where matches are tight and low-scoring, causing draws to occur significantly more often (~38% - 46%).
+        // UDL matches are 10-15 minute fixtures where matches are tight and low-scoring, causing draws to occur significantly more often (~45% - 65%).
         if (isUDL) {
-            impliedDrawProb = Math.max(impliedDrawProb, 0.40); // Baseline ~40% draw rate in UDL
+            impliedDrawProb = Math.max(impliedDrawProb, 0.52); // Baseline ~52% draw rate in UDL
         }
 
         // Tournament empirical feedback: if this tournament's past settled matches exhibit high draw tendency
         if (tournamentDrawRate !== null) {
-            // Blend empirical tournament draw rate (40% weight) with implied model probability (60% weight)
-            impliedDrawProb = (impliedDrawProb * 0.60) + (tournamentDrawRate * 0.40);
+            // Blend empirical tournament draw rate (55% weight) with implied model probability (45% weight)
+            impliedDrawProb = (impliedDrawProb * 0.45) + (tournamentDrawRate * 0.55);
         }
 
         // Individual team draw tendencies: check if both teams have high draw history
         const teamDrawRates = liveStats.map(ls => ls.drawRate).filter((dr): dr is number => dr !== null);
         if (teamDrawRates.length >= 2) {
             const avgTeamDrawRate = (teamDrawRates[0] + teamDrawRates[1]) / 2;
-            if (avgTeamDrawRate > 0.35) {
-                impliedDrawProb += Math.min(0.08, (avgTeamDrawRate - 0.35) * 0.5);
+            if (avgTeamDrawRate > 0.30) {
+                impliedDrawProb += Math.min(0.15, (avgTeamDrawRate - 0.30) * 0.6);
             }
         }
 
         // Apply house margin overround (effectiveMargin)
-        // Draw odd = (1 / ImpliedProb) * (1 - effectiveMargin)
-        // High draw chance (e.g. 40% - 46%) drops the odd to between 2.05 and 2.50.
-        // Standard draw chance (26% - 30%) yields 2.95 - 3.40.
-        const rawDrawOdd = (1 / Math.max(0.10, Math.min(0.55, impliedDrawProb))) * (1 - effectiveMargin);
-        const calibratedDrawOdd = Math.max(1.85, Math.min(3.50, Math.round(rawDrawOdd * 100) / 100));
+        // In high-draw, low-scoring campus leagues, draw odds drop down into the 1.15 - 1.95 range when draw probability is high (50% - 75%+).
+        const rawDrawOdd = (1 / Math.max(0.10, Math.min(0.85, impliedDrawProb))) * (1 - effectiveMargin);
+        const calibratedDrawOdd = Math.max(1.10, Math.min(3.20, Math.round(rawDrawOdd * 100) / 100));
         odds["X"] = calibratedDrawOdd;
     }
 
