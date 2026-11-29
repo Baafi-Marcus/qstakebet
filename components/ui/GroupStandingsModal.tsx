@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import {
     Dialog,
     DialogContent,
@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { ChartBarIcon as BarChart2, TrophyIcon as Trophy } from "@heroicons/react/24/solid"
 import type { Match } from "@/lib/types"
+import { getTournamentMatchesAction } from "@/lib/data"
 
 // Official 26/27 UDL Group Stage grouping as confirmed by the official UMaT SRC flyer:
 export const OFFICIAL_UDL_GROUPS: Record<string, Array<{ id: string, name: string }>> = {
@@ -64,6 +65,20 @@ export function GroupStandingsModal({
     groups = ['Group A', 'Group B', 'Group C', 'Group D', 'Group E', 'Group F'],
 }: GroupStandingsModalProps) {
     const [isOpen, setIsOpen] = useState(false)
+    const [allTournamentMatches, setAllTournamentMatches] = useState<Match[]>(matches)
+
+    // When modal opens or matches update, ensure we also load all historical/finished matches for the tournament
+    useEffect(() => {
+        if (isOpen) {
+            getTournamentMatchesAction("tourn-udl-26-27").then(res => {
+                if (res && res.length > 0) {
+                    setAllTournamentMatches(res)
+                }
+            })
+        }
+    }, [isOpen])
+
+    const activeMatches = allTournamentMatches.length > 0 ? allTournamentMatches : matches
 
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -109,7 +124,7 @@ export function GroupStandingsModal({
                         })
 
                         // 2. Identify matches belonging to this group
-                        const groupMatches = matches.filter(m => (m.group === group || m.stage === group))
+                        const groupMatches = activeMatches.filter(m => (m.group === group || m.stage === group))
 
                         // 3. Tally completed match scores
                         const gFinished = groupMatches.filter(m => (m.status === 'finished' || m.status === 'settled'))

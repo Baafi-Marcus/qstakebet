@@ -169,6 +169,16 @@ export async function getAllSchools() {
     }
 }
 
+export async function getTournamentMatchesAction(tournamentId: string): Promise<Match[]> {
+    try {
+        const rows = await db.select().from(matches).where(eq(matches.tournamentId, tournamentId))
+        return rows.map(mapDbMatchToMatch)
+    } catch (e) {
+        console.error("Failed to fetch tournament matches for standings:", e)
+        return []
+    }
+}
+
 export async function getTournamentWithStandings(tournamentId: string) {
     const tData = await db.select().from(tournaments).where(eq(tournaments.id, tournamentId)).limit(1);
     if (tData.length === 0) return null;
