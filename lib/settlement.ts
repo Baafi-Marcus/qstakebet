@@ -223,6 +223,10 @@ export async function settleMatch(matchId: string) {
         if (match.status === 'finished') {
             const { matches } = await import("./db/schema")
             await db.update(matches).set({ status: 'settled' }).where(eq(matches.id, matchId))
+            if (match.tournamentId) {
+                const { recalculateUpcomingTournamentOdds } = await import("./admin-actions")
+                await recalculateUpcomingTournamentOdds(match.tournamentId)
+            }
         }
 
         return { success: true, settledCount }

@@ -2,7 +2,7 @@
 
 import { db } from "./db"
 import { schools, tournaments, matches, realSchoolStats, schoolStrengths, users, pendingResults, fantasyLineups, quarterFinalPredictions, semiFinalPredictions, grandFinalPredictions } from "./db/schema"
-import { eq, and, sql, inArray, ne, asc } from "drizzle-orm"
+import { eq, and, or, sql, inArray, ne, asc } from "drizzle-orm"
 import { parseResultsWithAI, type ParsedResult } from "./ai-result-parser"
 import { parseRosterWithAI } from "./ai-roster-parser"
 import { settleFantasyPoints } from "./fantasy-actions"
@@ -10,9 +10,21 @@ import { settleFantasyLineups } from "./settlement"
 import { auth } from "./auth"
 import { isPlayoffStage } from "./playoff-stages"
 import { revalidateTag, revalidatePath } from "next/cache"
+import { calculateMatchOdds, type UDLTeamStandingContext, type UDLRecentMatchItem } from "./udl-teams-data"
+import {
+    computeHeadToHead,
+    computeTournamentStandings,
+    getParticipantScore,
+    getTeamPreviousMatches
+} from "./match-insights"
+import type { Match } from "./types"
 
 function safeRevalidatePath(path: string) {
     try { revalidatePath(path); } catch { /* ignore outside Next.js request context */ }
+}
+
+function safeRevalidateTag(tag: string) {
+    try { revalidateTag(tag); } catch { /* ignore outside Next.js request context */ }
 }
 
 // import { School, Tournament } from "./types" 
@@ -369,8 +381,16 @@ export async function createMatch(data: {
         }
     }
 
-    // 1. Calculate Odds
-    const initialOdds = await calculateInitialOdds(data.schoolIds, data.sportType, data.gender, data.tournamentId);
+    // 1. Calculate Odds (considering tournament context, standings, last 5 matches, and H2H)
+    const matchGroup = data.group || (data.stage?.startsWith("Group ") ? data.stage : undefined);
+    const { odds: initialOdds, extendedOdds } = await computeMatchOddsBundle(
+        data.schoolIds,
+        data.sportType,
+        data.gender,
+        data.tournamentId,
+        0.1,
+        matchGroup
+    );
 
     // 2. Fetch School Names (for simplified display/redundancy in JSON)
     const schoolDetails = await db.select().from(schools)
@@ -403,6 +423,7 @@ export async function createMatch(data: {
         group: data.group,
         matchday: data.matchday,
         odds: initialOdds,
+        extendedOdds: extendedOdds ?? null,
         sportType: data.sportType,
         gender: data.gender,
         margin: 0.1
@@ -517,197 +538,380 @@ export async function deleteMatch(id: string) {
     }
 }
 
-/**
- * Generates automated odds based on school strengths.
- * If strengths don't exist, it defaults to balanced odds with margin.
- */
-export async function calculateInitialOdds(schoolIds: string[], sportType: string, gender: string, tournamentId?: string, margin: number = 0.1) {
-    // Determine level and tournament profile for constraints
-    let level = 'shs';
-    let tournamentName = '';
+interface OddsContextCache {
+    level: string
+    tournamentName: string
+    isUDL: boolean
+    completedSportMatches: Match[]
+    tournamentMatches: Match[]
+    groupMap: Record<string, string[]>
+    empiricalGoalsPerMatch?: number
+    tournamentDrawRate?: number
+}
+
+function mapRowToInsightMatch(row: any): Match {
+    return {
+        id: row.id,
+        tournamentId: row.tournamentId ?? null,
+        startTime: row.startTime || "",
+        scheduledAt: row.scheduledAt ? new Date(row.scheduledAt).toISOString() : null,
+        status: row.status || "upcoming",
+        isLive: Boolean(row.isLive),
+        isVirtual: Boolean(row.isVirtual),
+        stage: row.stage || "",
+        group: row.group || (typeof row.stage === "string" && row.stage.startsWith("Group ") ? row.stage : null),
+        matchday: row.matchday || null,
+        sportType: row.sportType || "football",
+        gender: row.gender || "male",
+        participants: (row.participants as Match["participants"]) || [],
+        odds: (row.odds as Match["odds"]) || {},
+        margin: typeof row.margin === "number" ? row.margin : 0.1,
+        result: (row.result as Match["result"]) || null,
+        lastTickAt: row.lastTickAt ? new Date(row.lastTickAt).toISOString() : null,
+        createdAt: row.createdAt ? new Date(row.createdAt).toISOString() : null,
+    }
+}
+
+async function loadOddsContextCache(sportType: string, tournamentId?: string): Promise<OddsContextCache> {
+    let level = "shs"
+    let tournamentName = ""
+    let groupMap: Record<string, string[]> = {}
+
     if (tournamentId) {
-        const t = await db.select({ level: tournaments.level, name: tournaments.name }).from(tournaments).where(eq(tournaments.id, tournamentId)).limit(1);
+        const t = await db.select({
+            level: tournaments.level,
+            name: tournaments.name,
+            metadata: tournaments.metadata
+        }).from(tournaments).where(eq(tournaments.id, tournamentId)).limit(1)
         if (t.length > 0) {
-            if (t[0].level) level = t[0].level;
-            if (t[0].name) tournamentName = t[0].name;
+            if (t[0].level) level = t[0].level
+            if (t[0].name) tournamentName = t[0].name
+            const meta = (t[0].metadata as Record<string, unknown>) || {}
+            if (meta.groups && typeof meta.groups === "object") {
+                groupMap = meta.groups as Record<string, string[]>
+            }
         }
     }
 
-    // ACSES/University/UDL Rules vs Standard:
-    // UDL fixtures or campus leagues often run short formats (10-15 mins) where low scoring and draws are very prevalent.
-    // The engine detects this from tournament profile and historical match results, reducing draw odds down into house-calibrated ranges (e.g. 2.05 - 2.80).
-    const isUDL = tournamentName.toLowerCase().includes('udl') || (tournamentId ? tournamentId.toLowerCase().includes('udl') : false);
-    const isUniversity = level === 'university';
-    const effectiveMargin = isUniversity ? 0.12 : Math.max(0.10, margin);
-    // Sportsbook odds calibration: keep competitive, realistic sportsbook prices (no huge inflated odds)
-    // University / short formats stay tightly bounded (1.15 to 3.85, typical of close campus games).
-    // Standard matches allow up to 6.50 for heavy underdogs, avoiding runaway numbers.
-    const minOdd = 1.12;
-    const maxOdd = isUniversity ? 3.85 : 6.50;
+    const isUDL = tournamentName.toLowerCase().includes("udl") ||
+        (tournamentId ? tournamentId.toLowerCase().includes("udl") : false)
 
-    // 1. Fetch persistent school rating from schoolStrengths if available
-    let baseStrengths: Array<{ schoolId: string; rating: any }> = [];
+    const completedRows = await db.select().from(matches).where(and(
+        eq(matches.isVirtual, false),
+        eq(matches.sportType, sportType),
+        or(eq(matches.status, "finished"), eq(matches.status, "settled"))
+    ))
+    const completedSportMatches = completedRows.map(mapRowToInsightMatch)
+    const tournamentMatches = tournamentId
+        ? completedSportMatches.filter(m => m.tournamentId === tournamentId)
+        : completedSportMatches
+
+    let empiricalGoalsPerMatch: number | undefined
+    let tournamentDrawRate: number | undefined
+    if (tournamentMatches.length > 0) {
+        let totalGoals = 0
+        let totalDraws = 0
+        for (const m of tournamentMatches) {
+            const parts = m.participants || []
+            for (const p of parts) {
+                totalGoals += getParticipantScore(m, p.schoolId)
+            }
+            if (m.result?.winner === "X" || m.result?.winner === "draw") totalDraws++
+        }
+        empiricalGoalsPerMatch = totalGoals / tournamentMatches.length
+        tournamentDrawRate = totalDraws / tournamentMatches.length
+    }
+
+    return {
+        level,
+        tournamentName,
+        isUDL,
+        completedSportMatches,
+        tournamentMatches,
+        groupMap,
+        empiricalGoalsPerMatch,
+        tournamentDrawRate
+    }
+}
+
+async function computeMatchOddsBundle(
+    schoolIds: string[],
+    sportType: string,
+    gender: string,
+    tournamentId?: string,
+    margin: number = 0.1,
+    groupName?: string,
+    cachedContext?: OddsContextCache
+): Promise<{ odds: Record<string, number>; extendedOdds?: Record<string, Record<string, number>> }> {
+    const ctx = cachedContext ?? await loadOddsContextCache(sportType, tournamentId)
+    const resolvedGroup = groupName || null
+
+    // Seed group teams (if configured) so rank/totalTeams cover the whole group
+    const groupTeamIds = resolvedGroup && Array.isArray(ctx.groupMap[resolvedGroup])
+        ? ctx.groupMap[resolvedGroup]
+        : []
+    const seededTeams = groupTeamIds.map(id => ({ id, name: id }))
+
+    const standingsRows = computeTournamentStandings(ctx.tournamentMatches, {
+        groupName: resolvedGroup,
+        seededTeams
+    })
+    const totalTeamsInStanding = Math.max(standingsRows.length, schoolIds.length)
+    const standingsMap: Record<string, UDLTeamStandingContext> = {}
+    for (const row of standingsRows) {
+        standingsMap[row.schoolId] = {
+            rank: row.rank,
+            totalTeams: totalTeamsInStanding,
+            played: row.played,
+            won: row.won,
+            drawn: row.drawn,
+            lost: row.lost,
+            gf: row.gf,
+            ga: row.ga,
+            gd: row.gd,
+            points: row.points
+        }
+    }
+
+    const recentMatchesMap: Record<string, UDLRecentMatchItem[]> = {}
+    for (const id of schoolIds) {
+        // Odds calculation considers ALL completed games played by each team (unlike UI stats which display the last 5)
+        recentMatchesMap[id] = getTeamPreviousMatches(id, ctx.completedSportMatches).map(m => ({
+            outcome: m.outcome,
+            teamScore: m.teamScore,
+            opponentScore: m.opponentScore
+        }))
+    }
+
+    const h2h = schoolIds.length >= 2
+        ? computeHeadToHead(schoolIds[0], schoolIds[1], ctx.completedSportMatches)
+        : null
+
+    // UDL 2-team football matches use the calibrated Poisson + standings + form + H2H engine
+    if (ctx.isUDL && sportType === "football" && schoolIds.length === 2) {
+        const calc = calculateMatchOdds(schoolIds[0], schoolIds[1], {
+            standings: standingsMap,
+            recentMatches: recentMatchesMap,
+            h2h,
+            empiricalGoalsPerMatch: ctx.empiricalGoalsPerMatch,
+            tournamentDrawRate: ctx.tournamentDrawRate
+        })
+        return {
+            odds: {
+                [schoolIds[0]]: calc.main[calc.teamA.name],
+                "X": calc.main["Draw"],
+                [schoolIds[1]]: calc.main[calc.teamB.name]
+            },
+            extendedOdds: calc.extended
+        }
+    }
+
+    // General model for non-UDL tournaments / multi-team contests
+    const isUniversity = ctx.level === "university"
+    const effectiveMargin = isUniversity ? 0.12 : Math.max(0.10, margin)
+    const minOdd = 1.12
+    const maxOdd = isUniversity ? 3.85 : 6.50
+
+    let baseStrengths: Array<{ schoolId: string; rating: any }> = []
     try {
         baseStrengths = await db.select({
             schoolId: schoolStrengths.schoolId,
             rating: schoolStrengths.rating
         })
-        .from(schoolStrengths)
-        .where(and(
-            inArray(schoolStrengths.schoolId, schoolIds),
-            eq(schoolStrengths.sportType, sportType),
-            eq(schoolStrengths.gender, gender)
-        ));
+            .from(schoolStrengths)
+            .where(and(
+                inArray(schoolStrengths.schoolId, schoolIds),
+                eq(schoolStrengths.sportType, sportType),
+                eq(schoolStrengths.gender, gender)
+            ))
     } catch {
-        baseStrengths = [];
+        baseStrengths = []
     }
 
-    // 1b. Fetch Live Form & Past Match Results
-    // We check both current tournament results and global cumulative stats in realSchoolStats
-    let liveStats: any[] = [];
-    let globalStats: any[] = [];
+    let globalStats: any[] = []
     try {
         globalStats = await db.select().from(realSchoolStats)
             .where(and(
                 inArray(realSchoolStats.schoolId, schoolIds),
                 eq(realSchoolStats.sportType, sportType),
                 eq(realSchoolStats.gender, gender)
-            ));
+            ))
     } catch {
-        globalStats = [];
+        globalStats = []
     }
 
-    let tournamentDrawRate: number | null = null;
-    let tMatches: any[] = [];
-    if (tournamentId) {
-        // Calculate dynamic form and tournament draw frequency from settled/finished matches
-        tMatches = await db.select().from(matches).where(eq(matches.tournamentId, tournamentId));
-        const finishedTMatches = tMatches.filter(m => m.status === 'finished' || m.status === 'settled');
-        if (finishedTMatches.length >= 3) {
-            const drawsInTournament = finishedTMatches.filter(m => {
-                const res = m.result as any;
-                return res?.winner === 'X' || res?.winner === 'draw';
-            }).length;
-            tournamentDrawRate = drawsInTournament / finishedTMatches.length;
-        }
-
-        const schoolsInvolved = schoolIds;
-
-        liveStats = schoolsInvolved.map(id => {
-            const schoolMatches = tMatches.filter(m => (m.participants as any[]).some((p: any) => p.schoolId === id) && (m.status === 'finished' || m.status === 'settled'));
-            let wins = 0, draws = 0, losses = 0, gf = 0, ga = 0;
-            schoolMatches.forEach(m => {
-                const res = m.result as any;
-                if (res?.winner === id) wins++;
-                else if (res?.winner === 'X' || res?.winner === 'draw') draws++;
-                else losses++;
-
-                const p = (m.participants as any[]).find((p: any) => p.schoolId === id);
-                const opp = (m.participants as any[]).find((p: any) => p.schoolId !== id);
-                gf += parseInt(String(p?.result || "0")) || 0;
-                ga += parseInt(String(opp?.result || "0")) || 0;
-            });
-
-            // Form multiplier: base 1.0. Wins boost rating, losses temper it, goal diff scales it.
-            const gd = gf - ga;
-            const formMultiplier = 1.0 + (wins * 0.08) - (losses * 0.06) + (gd * 0.015);
-            const drawRate = schoolMatches.length > 0 ? (draws / schoolMatches.length) : null;
-            return {
-                schoolId: id,
-                currentForm: Math.max(0.65, Math.min(1.65, formMultiplier)),
-                matchesPlayed: schoolMatches.length,
-                drawRate
-            };
-        });
-    }
-
-    // 2. Calculate probabilities with Elo / Rating + Form multipliers
-    let totalPower = 0;
-    const schoolPowers = schoolIds.map(id => {
-        // Base Rating: prioritize persistent strength table, then realSchoolStats rating/points, default to 50
-        const str = baseStrengths.find(st => st.schoolId === id);
-        let baseRating = 50;
+    let totalPower = 0
+    const schoolPowers = schoolIds.map((id, idx) => {
+        const str = baseStrengths.find(st => st.schoolId === id)
+        let baseRating = 50
         if (str?.rating) {
-            const r = str.rating as any;
-            baseRating = r.overall || r[sportType] || 50;
+            const r = str.rating as any
+            baseRating = r.overall || r[sportType] || 50
         } else {
-            const g = globalStats.find(gs => gs.schoolId === id);
+            const g = globalStats.find(gs => gs.schoolId === id)
             if (g && g.matchesPlayed > 0) {
-                // Approximate rating from global win rate: base 50 + (winRate - 0.5)*40
-                const winRate = (g.wins || 0) / g.matchesPlayed;
-                baseRating = Math.max(30, Math.min(85, 50 + (winRate - 0.5) * 40));
+                const winRate = (g.wins || 0) / g.matchesPlayed
+                baseRating = Math.max(30, Math.min(85, 50 + (winRate - 0.5) * 40))
             }
         }
 
-        // Match variance: incorporate subtle ID-hash offset so every matchup has nuanced, non-identical odds
-        const hashSeed = (id.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0) % 7) - 3; // -3 to +3
-        let power = Math.max(15, baseRating + hashSeed);
+        const hashSeed = (id.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0) % 7) - 3
+        let power = Math.max(15, baseRating + hashSeed)
 
-        // Apply Tournament or Global Form Multiplier
-        const live = liveStats.find(l => l.schoolId === id);
-        if (live && live.matchesPlayed && live.matchesPlayed > 0) {
-            power = power * (live.currentForm || 1.0);
+        // Apply standing rank, points, W/D/L, GF/GA/GD
+        const st = standingsMap[id]
+        if (st && st.played > 0) {
+            const rankEdge = ((st.totalTeams + 1) / 2 - st.rank) * 1.1
+            const standingMult = 1.0 + st.won * 0.05 - st.lost * 0.04 + st.gd * 0.012 + rankEdge * 0.015
+            power *= Math.max(0.65, Math.min(1.65, standingMult))
         } else {
-            const g = globalStats.find(gs => gs.schoolId === id);
-            if (g && g.currentForm) {
-                power = power * g.currentForm;
-            }
+            const g = globalStats.find(gs => gs.schoolId === id)
+            if (g && g.currentForm) power *= g.currentForm
         }
 
-        totalPower += power;
-        return { id, power };
-    });
+        // Apply form across ALL games played (weighted by recency)
+        const allPlayed = recentMatchesMap[id] || []
+        if (allPlayed.length > 0) {
+            let formDelta = 0
+            allPlayed.forEach((rm, i) => {
+                const w = Math.max(0.25, Math.pow(0.88, i))
+                formDelta += (rm.outcome === "W" ? 0.03 : rm.outcome === "D" ? 0.005 : -0.025) * w
+            })
+            power *= Math.max(0.70, Math.min(1.45, 1 + formDelta))
+        }
 
-    // 3. Convert power to calibrated sportsbook odds with balanced margin
-    const odds: Record<string, number> = {};
+        // Apply H2H edge for 2-team matchups
+        if (h2h && h2h.totalMatches > 0 && schoolIds.length === 2) {
+            const myWins = idx === 0 ? h2h.teamAWins : h2h.teamBWins
+            const oppWins = idx === 0 ? h2h.teamBWins : h2h.teamAWins
+            const h2hRatio = (myWins - oppWins) / h2h.totalMatches
+            power *= Math.max(0.85, Math.min(1.15, 1 + h2hRatio * 0.08))
+        }
+
+        totalPower += power
+        return { id, power }
+    })
+
+    const odds: Record<string, number> = {}
     schoolPowers.forEach(sp => {
-        const prob = sp.power / (totalPower || 1);
-        const rawOdd = 1 / Math.max(0.01, prob);
-        let finalOdd = rawOdd * (1 - effectiveMargin);
+        const prob = sp.power / (totalPower || 1)
+        const rawOdd = 1 / Math.max(0.01, prob)
+        const finalOdd = Math.max(minOdd, Math.min(maxOdd, rawOdd * (1 - effectiveMargin)))
+        odds[sp.id] = parseFloat(finalOdd.toFixed(2))
+    })
 
-        // Apply realistic bounds
-        finalOdd = Math.max(minOdd, Math.min(maxOdd, finalOdd));
-        odds[sp.id] = parseFloat(finalOdd.toFixed(2));
-    });
-
-    // 4. Add Draw odd for relevant sports (football, handball, etc.)
     if (sportType === "football" || sportType === "handball") {
-        const powers = schoolPowers.map(s => s.power);
-        const powerDiff = Math.abs((powers[0] || 50) - (powers[1] || 50));
+        const powers = schoolPowers.map(s => s.power)
+        const powerDiff = Math.abs((powers[0] || 50) - (powers[1] || 50))
+        let impliedDrawProb = powerDiff < 10 ? 0.31 : (powerDiff < 25 ? 0.28 : 0.25)
 
-        // Base draw probability: in standard 90-min football ~26-30% (~3.20 - 3.40 odds).
-        // If teams are closely matched (low powerDiff), draw chance rises.
-        let impliedDrawProb = powerDiff < 10 ? 0.31 : (powerDiff < 25 ? 0.28 : 0.25);
-
-        // UDL / Short-format adjustment:
-        // UDL matches are 10-15 minute fixtures where matches are tight and low-scoring, causing draws to occur significantly more often (~45% - 65%).
-        if (isUDL) {
-            impliedDrawProb = Math.max(impliedDrawProb, 0.52); // Baseline ~52% draw rate in UDL
+        if (ctx.isUDL) {
+            impliedDrawProb = Math.max(impliedDrawProb, 0.52)
         }
-
-        // Tournament empirical feedback: if this tournament's past settled matches exhibit high draw tendency
-        if (tournamentDrawRate !== null) {
-            // Blend empirical tournament draw rate (55% weight) with implied model probability (45% weight)
-            impliedDrawProb = (impliedDrawProb * 0.45) + (tournamentDrawRate * 0.55);
+        if (ctx.tournamentDrawRate !== undefined && ctx.tournamentMatches.length >= 3) {
+            impliedDrawProb = (impliedDrawProb * 0.45) + (ctx.tournamentDrawRate * 0.55)
         }
-
-        // Individual team draw tendencies: check if both teams have high draw history
-        const teamDrawRates = liveStats.map(ls => ls.drawRate).filter((dr): dr is number => dr !== null);
+        const teamDrawRates = schoolIds
+            .map(id => standingsMap[id])
+            .filter((st): st is UDLTeamStandingContext => Boolean(st && st.played > 0))
+            .map(st => st.drawn / st.played)
         if (teamDrawRates.length >= 2) {
-            const avgTeamDrawRate = (teamDrawRates[0] + teamDrawRates[1]) / 2;
+            const avgTeamDrawRate = (teamDrawRates[0] + teamDrawRates[1]) / 2
             if (avgTeamDrawRate > 0.30) {
-                impliedDrawProb += Math.min(0.15, (avgTeamDrawRate - 0.30) * 0.6);
+                impliedDrawProb += Math.min(0.15, (avgTeamDrawRate - 0.30) * 0.6)
             }
         }
+        if (h2h && h2h.totalMatches > 0) {
+            impliedDrawProb += (h2h.draws / h2h.totalMatches - 0.30) * 0.08
+        }
 
-        // Apply house margin overround (effectiveMargin)
-        // In high-draw, low-scoring campus leagues, draw odds drop down into the 1.15 - 1.95 range when draw probability is high (50% - 75%+).
-        const rawDrawOdd = (1 / Math.max(0.10, Math.min(0.85, impliedDrawProb))) * (1 - effectiveMargin);
-        const calibratedDrawOdd = Math.max(1.10, Math.min(3.20, Math.round(rawDrawOdd * 100) / 100));
-        odds["X"] = calibratedDrawOdd;
+        const rawDrawOdd = (1 / Math.max(0.10, Math.min(0.85, impliedDrawProb))) * (1 - effectiveMargin)
+        odds["X"] = Math.max(1.10, Math.min(3.20, Math.round(rawDrawOdd * 100) / 100))
     }
 
-    return odds;
+    return { odds }
+}
+
+/**
+ * Generates automated odds based on school strengths, tournament standings,
+ * previous 5 matches form, and head-to-head history.
+ */
+export async function calculateInitialOdds(
+    schoolIds: string[],
+    sportType: string,
+    gender: string,
+    tournamentId?: string,
+    margin: number = 0.1,
+    groupName?: string
+) {
+    const { odds } = await computeMatchOddsBundle(schoolIds, sportType, gender, tournamentId, margin, groupName)
+    return odds
+}
+
+/**
+ * Recalculates odds (and extended markets for UDL) for all upcoming matches in a tournament
+ * whenever standings, previous-5 form, or H2H change after a match finishes.
+ */
+export async function recalculateUpcomingTournamentOdds(tournamentId?: string | null) {
+    if (!tournamentId) return { success: false, updatedCount: 0 }
+    try {
+        const upcomingRows = await db.select()
+            .from(matches)
+            .where(and(
+                eq(matches.tournamentId, tournamentId),
+                eq(matches.status, "upcoming")
+            ))
+
+        if (upcomingRows.length === 0) return { success: true, updatedCount: 0 }
+
+        const cacheBySport = new Map<string, OddsContextCache>()
+        let updatedCount = 0
+
+        for (const row of upcomingRows) {
+            const sport = row.sportType || "football"
+            if (!cacheBySport.has(sport)) {
+                cacheBySport.set(sport, await loadOddsContextCache(sport, tournamentId))
+            }
+            const cache = cacheBySport.get(sport)!
+            const parts = (row.participants as Array<{ schoolId: string; name: string; odd: number; result?: unknown }>) || []
+            const schoolIds = parts.map(p => p.schoolId)
+            if (schoolIds.length < 2) continue
+
+            const groupName = row.group || (typeof row.stage === "string" && row.stage.startsWith("Group ") ? row.stage : undefined)
+            const { odds, extendedOdds } = await computeMatchOddsBundle(
+                schoolIds,
+                sport,
+                row.gender || "male",
+                tournamentId,
+                typeof row.margin === "number" ? row.margin : 0.1,
+                groupName,
+                cache
+            )
+
+            const updatedParticipants = parts.map(p => ({
+                ...p,
+                odd: odds[p.schoolId] ?? p.odd
+            }))
+
+            await db.update(matches)
+                .set({
+                    participants: updatedParticipants,
+                    odds,
+                    ...(extendedOdds ? { extendedOdds } : {}),
+                    lastRecalculatedAt: new Date()
+                })
+                .where(eq(matches.id, row.id))
+
+            updatedCount++
+        }
+
+        safeRevalidateTag("matches")
+        safeRevalidatePath("/")
+        return { success: true, updatedCount }
+    } catch (error) {
+        console.error("Failed to recalculate upcoming tournament odds:", error)
+        return { success: false, updatedCount: 0 }
+    }
 }
 
 /**
@@ -769,9 +973,10 @@ export async function updateMatchResult(matchId: string, resultData: {
             const matchDetails = await db.select().from(matches).where(eq(matches.id, matchId)).limit(1);
             if (matchDetails.length > 0) {
                 await updateRealSchoolStats(matchDetails[0], resultData);
-                // Trigger tournament outright odds recalculation
+                // Trigger tournament outright & upcoming fixture odds recalculation
                 if (matchDetails[0].tournamentId) {
                     await recalculateTournamentOutrightOdds(matchDetails[0].tournamentId);
+                    await recalculateUpcomingTournamentOdds(matchDetails[0].tournamentId);
                 }
             }
 
@@ -1561,6 +1766,10 @@ export async function applyMatchResult(matchId: string, data: {
                 status: "settled"
             })
             .where(eq(matches.id, matchId));
+
+        if (match.tournamentId) {
+            await recalculateUpcomingTournamentOdds(match.tournamentId);
+        }
 
         // Settle lineups for THIS matchday (gameWeek = Matchday YYYY-MM-DD)
         if (!match.scheduledAt) return { success: true, updatedLineupsCount: 0, warning: "No scheduled date; lineups not settled" };

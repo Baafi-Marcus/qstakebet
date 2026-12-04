@@ -3,8 +3,15 @@
 import { db } from "@/lib/db"
 import { matches, schools, tournaments } from "@/lib/db/schema"
 import { Match } from "@/lib/types"
-import { eq, like, desc, and, or, ne, gt, sql } from "drizzle-orm"
+import { eq, like, desc, and, or, ne, gt, sql, inArray } from "drizzle-orm"
 import { unstable_cache } from "next/cache"
+import {
+    computeHeadToHead,
+    computeTournamentStandings,
+    getTeamPreviousMatches,
+    type MatchInsightsData,
+    type TeamFormMatch
+} from "@/lib/match-insights"
 
 // Helper to cast DB result to Match type
 function mapDbMatchToMatch(dbMatch: unknown): Match {
@@ -19,6 +26,7 @@ function mapDbMatchToMatch(dbMatch: unknown): Match {
         isVirtual: Boolean(m.isVirtual),
         stage: (m.stage as string) || "",
         group: (m.group as string) || (typeof m.stage === 'string' && m.stage.startsWith('Group ') ? m.stage : null),
+        matchday: (m.matchday as string) || null,
         sportType: (m.sportType as string) || "football",
         gender: (m.gender as string) || "male",
         participants: (m.participants as Match['participants']) || [],
@@ -28,6 +36,8 @@ function mapDbMatchToMatch(dbMatch: unknown): Match {
         currentRound: typeof m.currentRound === 'number' ? m.currentRound : 0,
         liveMetadata: m.liveMetadata || null,
         result: (m.result as Match['result']) || null,
+        lastTickAt: m.lastTickAt ? new Date(m.lastTickAt as string | Date).toISOString() : null,
+        createdAt: m.createdAt ? new Date(m.createdAt as string | Date).toISOString() : null,
     }
 }
 
@@ -201,3 +211,95 @@ export const getAllActiveTournaments = unstable_cache(
     ["tournaments-active"],
     { revalidate: 60, tags: ["tournaments"] }
 )
+
+/**
+ * Fetches live match insights (current group/league standings, each team's previous 5 matches,
+ * and head-to-head history) directly from the database so UI stats stay up to date.
+ */
+export async function getMatchInsightsAction(matchId: string): Promise<MatchInsightsData | null> {
+    try {
+        const targetRows = await db.select().from(matches).where(eq(matches.id, matchId)).limit(1);
+        if (targetRows.length === 0) return null;
+
+        const targetMatch = mapDbMatchToMatch(targetRows[0]);
+        const tournamentId = targetMatch.tournamentId ?? null;
+        const groupName = targetMatch.group || (targetMatch.stage?.startsWith("Group ") ? targetMatch.stage : null);
+
+        let tournamentName: string | null = null;
+        let groupTeamIds: string[] = [];
+
+        if (tournamentId) {
+            const tRows = await db.select().from(tournaments).where(eq(tournaments.id, tournamentId)).limit(1);
+            if (tRows.length > 0) {
+                tournamentName = tRows[0].name;
+                const meta = (tRows[0].metadata as Record<string, unknown>) || {};
+                const groupsMap = meta.groups as Record<string, string[]> | undefined;
+                if (groupName && groupsMap && Array.isArray(groupsMap[groupName])) {
+                    groupTeamIds = groupsMap[groupName];
+                }
+            }
+        }
+
+        // Fetch completed matches of the same sport (real matches) for previous-5 & H2H across time,
+        // plus tournament matches for standings.
+        const completedRows = await db.select({
+            match: matches,
+            tournamentName: tournaments.name
+        })
+            .from(matches)
+            .leftJoin(tournaments, eq(matches.tournamentId, tournaments.id))
+            .where(and(
+                eq(matches.isVirtual, false),
+                eq(matches.sportType, targetMatch.sportType || "football"),
+                or(eq(matches.status, "finished"), eq(matches.status, "settled"))
+            ));
+
+        const completedMatches: Match[] = completedRows.map(r => ({
+            ...mapDbMatchToMatch(r.match),
+            tournamentName: r.tournamentName || null
+        }));
+
+        // Resolve names for seeded group teams (even if 0 matches played yet)
+        let seededTeams: Array<{ id: string; name: string }> = [];
+        if (groupTeamIds.length > 0) {
+            const schoolRows = await db.select({ id: schools.id, name: schools.name })
+                .from(schools)
+                .where(inArray(schools.id, groupTeamIds));
+            const schoolMap = new Map(schoolRows.map(s => [s.id, s.name]));
+            seededTeams = groupTeamIds.map(id => ({ id, name: schoolMap.get(id) || id }));
+        }
+
+        const tournamentMatches = tournamentId
+            ? completedMatches.filter(m => m.tournamentId === tournamentId)
+            : completedMatches;
+
+        const standings = computeTournamentStandings(tournamentMatches, {
+            groupName,
+            seededTeams
+        });
+
+        const participants = targetMatch.participants || [];
+        const previousFive: Record<string, TeamFormMatch[]> = {};
+        for (const p of participants) {
+            previousFive[p.schoolId] = getTeamPreviousMatches(p.schoolId, completedMatches, 5);
+        }
+
+        const h2h = participants.length >= 2
+            ? computeHeadToHead(participants[0].schoolId, participants[1].schoolId, completedMatches)
+            : null;
+
+        return {
+            matchId: targetMatch.id,
+            tournamentId,
+            tournamentName,
+            groupName,
+            standings,
+            previousFive,
+            h2h,
+            updatedAt: new Date().toISOString()
+        };
+    } catch (error) {
+        console.error("Failed to fetch match insights:", error);
+        return null;
+    }
+}

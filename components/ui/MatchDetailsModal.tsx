@@ -1,11 +1,13 @@
-import React, { useState } from "react"
+import React, { useState, useEffect, useCallback } from "react"
 import { Match } from "@/lib/types"
-import { X, Trophy, Zap, Target, BarChart3, HelpCircle, Lock, Sparkles, Shield, Award, ChevronDown, ChevronUp, TrendingUp } from "lucide-react"
+import { X, Trophy, Zap, Target, BarChart3, HelpCircle, Lock, Sparkles, Shield, Award, ChevronDown, ChevronUp, TrendingUp, History, Swords, RefreshCw } from "lucide-react"
 import { OddsButton } from "./OddsButton"
 import { cn, normalizeMarketName } from "@/lib/utils"
 import { Selection } from "@/lib/store/context"
 import { getMatchLockStatus } from "@/lib/match-utils"
 import { UDL_TEAMS } from "@/lib/udl-teams-data"
+import { getMatchInsightsAction } from "@/lib/data"
+import type { MatchInsightsData } from "@/lib/match-insights"
 
 function getInitials(name: string): string {
     return name
@@ -20,8 +22,38 @@ function getInitials(name: string): string {
 export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, checkIsCorrelated }: MatchDetailsModalProps) {
     const [expandedInfo, setExpandedInfo] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState<"markets" | "stats">("markets");
-    const participants = match.participants || []
+    const [insights, setInsights] = useState<MatchInsightsData | null>(null);
+    const [loadingInsights, setLoadingInsights] = useState(true);
+    const participants = React.useMemo(() => match.participants || [], [match.participants]);
     const matchLabel = participants.map(p => p.name).join(' vs ')
+
+    const refreshInsights = useCallback(async () => {
+        try {
+            const data = await getMatchInsightsAction(match.id);
+            if (data) setInsights(data);
+        } finally {
+            setLoadingInsights(false);
+        }
+    }, [match.id]);
+
+    useEffect(() => {
+        setLoadingInsights(true);
+        refreshInsights();
+        // Keep form, H2H, and standings updated periodically while modal is open
+        const interval = setInterval(refreshInsights, 30000);
+        return () => clearInterval(interval);
+    }, [refreshInsights]);
+
+    useEffect(() => {
+        const prevBodyOverflow = document.body.style.overflow;
+        const prevHtmlOverscroll = document.documentElement.style.overscrollBehavior;
+        document.body.style.overflow = "hidden";
+        document.documentElement.style.overscrollBehavior = "none";
+        return () => {
+            document.body.style.overflow = prevBodyOverflow;
+            document.documentElement.style.overscrollBehavior = prevHtmlOverscroll;
+        };
+    }, []);
 
     const { isLocked } = getMatchLockStatus(match)
     // Feeds key the draw as "Draw"; older/UI payloads use "X". Accept both.
@@ -121,8 +153,8 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
     }
 
     return (
-        <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4">
-            <div className="absolute inset-0 bg-black/60 backdrop-blur-md" onClick={onClose} />
+        <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-none">
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-md touch-none" onClick={onClose} />
 
             <div className="relative flex h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border-t border-border/60 bg-background shadow-[0_-10px_50px_rgba(0,0,0,0.5)] animate-in slide-in-from-bottom-full duration-400 sm:h-auto sm:max-h-[92vh] sm:rounded-3xl sm:border lg:max-w-5xl">
 
@@ -164,7 +196,7 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
                                     </span>
                                     {(match.status === 'live' || match.status === 'finished') && (
                                         <span className="tabular shrink-0 text-lg font-black text-primary sm:text-xl">
-                                            {(match.result as any)?.totalScores?.[idx] ?? 0}
+                                            {(match.result as any)?.totalScores?.[idx] ?? (match.result as any)?.scores?.[p.schoolId] ?? p.result ?? 0}
                                         </span>
                                     )}
                                 </div>
@@ -193,7 +225,7 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
                                 setActiveTab(tab.id);
                                 setExpandedInfo(null);
                             }}
-                            aria-selected={activeTab === tab.id}
+                            aria-pressed={activeTab === tab.id}
                             className={cn(
                                 "flex items-center gap-2 px-4 py-3 text-[10px] font-black uppercase tracking-widest border-b-2 -mb-px transition-colors shrink-0",
                                 activeTab === tab.id
@@ -211,7 +243,7 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
                 </div>
 
                 {/* Content Overlay grid */}
-                <div className="relative z-10 flex flex-1 flex-col gap-5 overflow-y-auto p-4 pb-24 sm:gap-6 sm:p-6 custom-scrollbar">
+                <div className="relative z-10 flex flex-1 flex-col gap-5 overflow-y-auto overscroll-contain p-4 pb-24 sm:gap-6 sm:p-6 custom-scrollbar">
 
                     {/* AI insight is a stat, so it lives on the Stats tab. */}
                     <div className={cn("rounded-2xl border border-border/60 bg-card/40 p-4 sm:p-5", activeTab !== "stats" && "hidden")}>
@@ -245,6 +277,210 @@ export function MatchDetailsModal({ match, onClose, onOddsClick, checkSelected, 
                             ))}
                         </div>
                     </div>
+
+                    {/* Head-to-Head (H2H) */}
+                    {activeTab === "stats" && (
+                        <div className="rounded-2xl border border-border/60 bg-card/40 p-4 sm:p-5">
+                            <div className="flex items-center justify-between gap-3 mb-4">
+                                <h3 className="text-xs font-black text-white uppercase tracking-widest flex items-center gap-2">
+                                    <Swords className="h-4 w-4 text-primary" /> Head to Head (H2H)
+                                </h3>
+                                <button
+                                    type="button"
+                                    onClick={refreshInsights}
+                                    className="inline-flex items-center gap-1.5 text-[9px] font-black text-slate-400 hover:text-white uppercase tracking-widest transition-colors"
+                                    title="Refresh live stats"
+                                >
+                                    <RefreshCw className={cn("h-3 w-3", loadingInsights && "animate-spin")} />
+                                    {insights ? "Live" : "Loading"}
+                                </button>
+                            </div>
+
+                            {loadingInsights && !insights ? (
+                                <p className="text-[11px] text-slate-400">Loading head-to-head record...</p>
+                            ) : !insights?.h2h || insights.h2h.totalMatches === 0 ? (
+                                <div className="rounded-xl border border-dashed border-white/10 bg-background/30 p-4 text-center">
+                                    <p className="text-xs font-bold text-slate-300">There is no H2H history between these teams yet.</p>
+                                    <p className="text-[10px] text-slate-500 mt-1">
+                                        Head-to-head results will appear here automatically once they play each other.
+                                    </p>
+                                </div>
+                            ) : (
+                                <div className="space-y-3">
+                                    <div className="grid grid-cols-3 gap-2 rounded-xl border border-border/60 bg-background/40 p-3 text-center">
+                                        <div>
+                                            <div className="text-[9px] font-bold text-slate-400 uppercase truncate">{compactLabel(participants[0]?.name || "Home")}</div>
+                                            <div className="text-lg font-black text-emerald-400">{insights.h2h.teamAWins}</div>
+                                            <div className="text-[9px] text-slate-500">{insights.h2h.teamAGoals} goals</div>
+                                        </div>
+                                        <div>
+                                            <div className="text-[9px] font-bold text-slate-400 uppercase">Draws</div>
+                                            <div className="text-lg font-black text-amber-400">{insights.h2h.draws}</div>
+                                            <div className="text-[9px] text-slate-500">{insights.h2h.totalMatches} played</div>
+                                        </div>
+                                        <div>
+                                            <div className="text-[9px] font-bold text-slate-400 uppercase truncate">{compactLabel(participants[1]?.name || "Away")}</div>
+                                            <div className="text-lg font-black text-blue-400">{insights.h2h.teamBWins}</div>
+                                            <div className="text-[9px] text-slate-500">{insights.h2h.teamBGoals} goals</div>
+                                        </div>
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        {insights.h2h.matches.slice(0, 5).map(hm => (
+                                            <div key={hm.matchId} className="flex items-center justify-between gap-2 rounded-xl border border-border/40 bg-background/30 px-3 py-2 text-[11px]">
+                                                <span className="text-[9px] font-bold text-slate-500 uppercase shrink-0">
+                                                    {hm.matchday || hm.stage}
+                                                </span>
+                                                <div className="flex items-center gap-2 font-bold text-white min-w-0">
+                                                    <span className="truncate">{compactLabel(participants[0]?.name || "Home")}</span>
+                                                    <span className="tabular px-2 py-0.5 rounded bg-white/5 font-black text-primary shrink-0">
+                                                        {hm.teamAScore} - {hm.teamBScore}
+                                                    </span>
+                                                    <span className="truncate">{compactLabel(participants[1]?.name || "Away")}</span>
+                                                </div>
+                                                <span className="text-[9px] text-slate-500 shrink-0">
+                                                    {hm.date ? new Date(hm.date).toLocaleDateString("en-GB", { day: "2-digit", month: "short" }) : ""}
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {/* Previous 5 Matches (Recent Form) */}
+                    {activeTab === "stats" && (
+                        <div className="rounded-2xl border border-border/60 bg-card/40 p-4 sm:p-5">
+                            <div className="flex items-center justify-between gap-3 mb-4">
+                                <h3 className="text-xs font-black text-white uppercase tracking-widest flex items-center gap-2">
+                                    <History className="h-4 w-4 text-sky-400" /> Previous 5 Matches
+                                </h3>
+                                <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Recent Form</span>
+                            </div>
+
+                            {loadingInsights && !insights ? (
+                                <p className="text-[11px] text-slate-400">Loading recent match form...</p>
+                            ) : (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    {participants.map(p => {
+                                        const recent = insights?.previousFive?.[p.schoolId] || [];
+                                        return (
+                                            <div key={p.schoolId} className="rounded-2xl border border-border/60 bg-background/40 p-3.5 space-y-3">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="text-[11px] font-black text-white uppercase truncate">{compactLabel(p.name)}</span>
+                                                    <div className="flex items-center gap-1 shrink-0">
+                                                        {recent.length > 0 ? recent.map(rm => (
+                                                            <span
+                                                                key={rm.matchId}
+                                                                title={`${rm.teamScore}-${rm.opponentScore} vs ${rm.opponentName}`}
+                                                                className={cn(
+                                                                    "h-5 w-5 rounded-md text-[9px] font-black inline-flex items-center justify-center",
+                                                                    rm.outcome === "W"
+                                                                        ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                                                                        : rm.outcome === "D"
+                                                                            ? "bg-amber-500/20 text-amber-400 border border-amber-500/30"
+                                                                            : "bg-red-500/20 text-red-400 border border-red-500/30"
+                                                                )}
+                                                            >
+                                                                {rm.outcome}
+                                                            </span>
+                                                        )) : (
+                                                            <span className="text-[9px] font-bold text-slate-500 uppercase">No form</span>
+                                                        )}
+                                                    </div>
+                                                </div>
+
+                                                {recent.length === 0 ? (
+                                                    <p className="text-[11px] text-slate-500 italic">No previous matches recorded yet.</p>
+                                                ) : (
+                                                    <div className="space-y-1.5">
+                                                        {recent.map(rm => (
+                                                            <div key={rm.matchId} className="flex items-center justify-between gap-2 rounded-lg bg-white/[0.02] border border-white/5 px-2.5 py-1.5 text-[10px]">
+                                                                <div className="flex items-center gap-2 min-w-0">
+                                                                    <span className={cn(
+                                                                        "w-4 h-4 rounded text-[8px] font-black inline-flex items-center justify-center shrink-0",
+                                                                        rm.outcome === "W"
+                                                                            ? "bg-emerald-500/20 text-emerald-400"
+                                                                            : rm.outcome === "D"
+                                                                                ? "bg-amber-500/20 text-amber-400"
+                                                                                : "bg-red-500/20 text-red-400"
+                                                                    )}>
+                                                                        {rm.outcome}
+                                                                    </span>
+                                                                    <span className="text-slate-300 font-semibold truncate">vs {compactLabel(rm.opponentName)}</span>
+                                                                </div>
+                                                                <span className="tabular font-black text-white shrink-0">
+                                                                    {rm.teamScore} - {rm.opponentScore}
+                                                                </span>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {/* Current Tournament / Group Standing */}
+                    {activeTab === "stats" && insights && insights.standings.length > 0 && (
+                        <div className="rounded-2xl border border-border/60 bg-card/40 p-4 sm:p-5">
+                            <div className="flex items-center justify-between gap-3 mb-3">
+                                <h3 className="text-xs font-black text-white uppercase tracking-widest flex items-center gap-2">
+                                    <Trophy className="h-4 w-4 text-amber-400" />
+                                    {insights.groupName ? `${insights.groupName} Standing` : "League Standing"}
+                                </h3>
+                                <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest truncate">
+                                    {insights.tournamentName || match.stage}
+                                </span>
+                            </div>
+                            <div className="overflow-x-auto rounded-xl border border-border/50 bg-background/30">
+                                <table className="w-full text-[11px]">
+                                    <thead>
+                                        <tr className="border-b border-border/50 text-slate-500 text-[9px] uppercase tracking-wider">
+                                            <th className="text-left px-3 py-2 font-black w-7">#</th>
+                                            <th className="text-left px-1 py-2 font-black">Team</th>
+                                            <th className="text-center px-1.5 py-2 font-black">P</th>
+                                            <th className="text-center px-1.5 py-2 font-black">W</th>
+                                            <th className="text-center px-1.5 py-2 font-black">D</th>
+                                            <th className="text-center px-1.5 py-2 font-black">L</th>
+                                            <th className="text-center px-1.5 py-2 font-black">GD</th>
+                                            <th className="text-center px-2.5 py-2 font-black text-white">PTS</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {insights.standings.map(row => {
+                                            const isInMatch = participants.some(p => p.schoolId === row.schoolId);
+                                            return (
+                                                <tr
+                                                    key={row.schoolId}
+                                                    className={cn(
+                                                        "border-b last:border-0 border-border/40",
+                                                        isInMatch && "bg-primary/10"
+                                                    )}
+                                                >
+                                                    <td className="px-3 py-2 font-black text-slate-400">{row.rank}</td>
+                                                    <td className={cn("px-1 py-2 font-bold truncate max-w-[160px]", isInMatch ? "text-primary" : "text-slate-200")}>
+                                                        {compactLabel(row.schoolName)}
+                                                    </td>
+                                                    <td className="text-center px-1.5 py-2 text-slate-400">{row.played}</td>
+                                                    <td className="text-center px-1.5 py-2 text-emerald-400 font-bold">{row.won}</td>
+                                                    <td className="text-center px-1.5 py-2 text-amber-400 font-bold">{row.drawn}</td>
+                                                    <td className="text-center px-1.5 py-2 text-red-400 font-bold">{row.lost}</td>
+                                                    <td className="text-center px-1.5 py-2 text-slate-400 tabular">
+                                                        {row.gd > 0 ? `+${row.gd}` : row.gd}
+                                                    </td>
+                                                    <td className="text-center px-2.5 py-2 font-black text-white tabular">{row.points}</td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    )}
 
                     {/* Power ranking sits above the comparison/history card */}
                     {activeTab === "stats" && (

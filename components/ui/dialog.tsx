@@ -67,19 +67,31 @@ export function DialogContent({ children, className }: { children: React.ReactNo
         setMounted(true)
     }, [])
 
+    React.useEffect(() => {
+        if (!context.open || !mounted) return
+        const prevBodyOverflow = document.body.style.overflow
+        const prevHtmlOverscroll = document.documentElement.style.overscrollBehavior
+        document.body.style.overflow = "hidden"
+        document.documentElement.style.overscrollBehavior = "none"
+        return () => {
+            document.body.style.overflow = prevBodyOverflow
+            document.documentElement.style.overscrollBehavior = prevHtmlOverscroll
+        }
+    }, [context.open, mounted])
+
     if (!context.open || !mounted) return null
 
     return createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 overscroll-none">
             {/* Backdrop */}
             <div
-                className="fixed inset-0 bg-black/80 backdrop-blur-sm"
+                className="fixed inset-0 bg-black/80 backdrop-blur-sm touch-none"
                 onClick={() => context.onOpenChange(false)}
             />
             {/* Content */}
             <div
                 className={cn(
-                    "relative z-50 grid w-full max-w-lg gap-4 border bg-background p-6 shadow-lg duration-200 rounded-lg max-h-[85vh] overflow-y-auto",
+                    "relative z-50 grid w-full max-w-lg gap-4 border bg-background p-6 shadow-lg duration-200 rounded-lg max-h-[85vh] overflow-y-auto overscroll-contain",
                     className
                 )}
             >

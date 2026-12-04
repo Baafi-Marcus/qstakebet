@@ -409,8 +409,39 @@ export interface UDLTeamFormStat {
     mp: number
 }
 
+export interface UDLTeamStandingContext {
+    rank: number
+    totalTeams: number
+    played: number
+    won: number
+    drawn: number
+    lost: number
+    gf: number
+    ga: number
+    gd: number
+    points: number
+}
+
+export interface UDLRecentMatchItem {
+    outcome: "W" | "D" | "L"
+    teamScore: number
+    opponentScore: number
+}
+
+export interface UDLHeadToHeadContext {
+    totalMatches: number
+    teamAWins: number
+    draws: number
+    teamBWins: number
+    teamAGoals: number
+    teamBGoals: number
+}
+
 export interface UDLMatchOddsOptions {
     formStats?: Record<string, UDLTeamFormStat>
+    standings?: Record<string, UDLTeamStandingContext>
+    recentMatches?: Record<string, UDLRecentMatchItem[]>
+    h2h?: UDLHeadToHeadContext | null
     empiricalGoalsPerMatch?: number
     tournamentDrawRate?: number
 }
@@ -435,29 +466,83 @@ function price(probability: number, maxCap: number = MAX_ODDS): number {
     return Math.max(MIN_ODDS, Math.min(maxCap, +((1 - BOOK_MARGIN) / probability).toFixed(2)))
 }
 
-function applyFormToTeam(team: UDLTeamRating, stat?: UDLTeamFormStat): UDLTeamRating {
-    if (!stat || stat.mp <= 0) return team
-    const gd = stat.gf - stat.ga
-    const delta = stat.wins * 4.5 + stat.draws * 0.5 - stat.losses * 4.0 + gd * 1.5
+function applyContextToTeam(
+    team: UDLTeamRating,
+    stat?: UDLTeamFormStat,
+    standing?: UDLTeamStandingContext,
+    allPlayedMatches?: UDLRecentMatchItem[]
+): UDLTeamRating {
+    let delta = 0
+    let gf = stat?.gf ?? 0
+    let ga = stat?.ga ?? 0
+    let mp = stat?.mp ?? 0
+
+    if (standing && standing.played > 0) {
+        mp = standing.played
+        gf = standing.gf
+        ga = standing.ga
+        const ppg = standing.points / standing.played
+        const ppgEdge = (ppg - 1.33) * 2.5
+        const rankEdge = ((standing.totalTeams + 1) / 2 - standing.rank) * 1.1
+        const recordEdge = standing.won * 1.6 + standing.drawn * 0.3 - standing.lost * 1.6 + standing.gd * 1.0
+        delta += ppgEdge + rankEdge + recordEdge
+    } else if (stat && stat.mp > 0) {
+        const gd = stat.gf - stat.ga
+        delta += stat.wins * 4.5 + stat.draws * 0.5 - stat.losses * 4.0 + gd * 1.5
+    }
+
+    // Factor in ALL completed games played by the team (newest first, with recency decay)
+    if (allPlayedMatches && allPlayedMatches.length > 0) {
+        let formScore = 0
+        allPlayedMatches.forEach((m, idx) => {
+            const w = Math.max(0.25, Math.pow(0.88, idx))
+            const base = m.outcome === "W" ? 1.8 : m.outcome === "D" ? 0.2 : -1.6
+            const margin = Math.max(-2, Math.min(2, m.teamScore - m.opponentScore)) * 0.45
+            formScore += (base + margin) * w
+        })
+        delta += formScore
+    }
+
+    if (mp <= 0 && delta === 0) return team
+
+    const attackAdj = mp > 0 ? (gf - mp * 0.6) * 3 : 0
+    const defenseAdj = mp > 0 ? (mp * 0.6 - ga) * 3 : 0
     return {
         ...team,
         overallRating: Math.max(62, Math.min(96, team.overallRating + delta)),
-        attack: Math.max(60, Math.min(96, team.attack + (stat.gf - stat.mp * 0.6) * 3)),
-        defense: Math.max(60, Math.min(96, team.defense + (stat.mp * 0.6 - stat.ga) * 3)),
+        attack: Math.max(60, Math.min(96, team.attack + attackAdj)),
+        defense: Math.max(60, Math.min(96, team.defense + defenseAdj)),
     }
 }
 
 /**
- * Calculates fair calibrated odds based on team ratings, last-semester performance,
- * and current-tournament match results (wins, draws, losses, goal difference).
+ * Calculates fair calibrated odds based on team ratings, tournament/league context,
+ * current group/league standings (rank, W/D/L, GF/GA/GD, points), previous 5 matches form,
+ * and head-to-head history.
  */
 export function calculateMatchOdds(teamAId: string, teamBId: string, options?: UDLMatchOddsOptions) {
     const baseA = UDL_TEAMS[teamAId] || ({ overallRating: 75, defense: 75, attack: 75, name: teamAId } as UDLTeamRating);
     const baseB = UDL_TEAMS[teamBId] || ({ overallRating: 75, defense: 75, attack: 75, name: teamBId } as UDLTeamRating);
-    const teamA = applyFormToTeam(baseA, options?.formStats?.[teamAId]);
-    const teamB = applyFormToTeam(baseB, options?.formStats?.[teamBId]);
+    const teamA = applyContextToTeam(
+        baseA,
+        options?.formStats?.[teamAId],
+        options?.standings?.[teamAId],
+        options?.recentMatches?.[teamAId]
+    );
+    const teamB = applyContextToTeam(
+        baseB,
+        options?.formStats?.[teamBId],
+        options?.standings?.[teamBId],
+        options?.recentMatches?.[teamBId]
+    );
 
-    const ratingDiff = teamA.overallRating - teamB.overallRating
+    const h2h = options?.h2h
+    const h2hEdge = h2h && h2h.totalMatches > 0
+        ? ((h2h.teamAWins - h2h.teamBWins) / h2h.totalMatches) * 4.0 +
+          ((h2h.teamAGoals - h2h.teamBGoals) / h2h.totalMatches) * 1.5
+        : 0
+
+    const ratingDiff = (teamA.overallRating - teamB.overallRating) + h2hEdge
 
     // Short 10-15 min matches compress skill gaps and elevate upset/draw rates.
     const supremacy = Math.pow(10, ratingDiff / 75)
@@ -560,8 +645,15 @@ export function calculateMatchOdds(teamAId: string, teamBId: string, options?: U
     }
     const statA = options?.formStats?.[teamAId]
     const statB = options?.formStats?.[teamBId]
-    const avgTeamDraw = ((statA?.mp ? statA.draws / statA.mp : 0) + (statB?.mp ? statB.draws / statB.mp : 0)) / 2
+    const stdA = options?.standings?.[teamAId]
+    const stdB = options?.standings?.[teamBId]
+    const drawRateA = stdA && stdA.played > 0 ? stdA.drawn / stdA.played : (statA?.mp ? statA.draws / statA.mp : 0)
+    const drawRateB = stdB && stdB.played > 0 ? stdB.drawn / stdB.played : (statB?.mp ? statB.draws / statB.mp : 0)
+    const avgTeamDraw = (drawRateA + drawRateB) / 2
     if (avgTeamDraw > 0) drawProb += avgTeamDraw * 0.10
+    if (h2h && h2h.totalMatches > 0) {
+        drawProb += (h2h.draws / h2h.totalMatches - 0.30) * 0.08
+    }
 
     const oddDraw = +Math.max(1.35, Math.min(MAX_DRAW_ODDS, (1 - UDL_1X2_MARGIN) / drawProb)).toFixed(2)
     const winPool = 1 - Math.min(0.45, drawProb * 0.78)

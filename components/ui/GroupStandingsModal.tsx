@@ -88,8 +88,8 @@ export function GroupStandingsModal({
                     Standings
                 </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-3xl bg-card border-border/70 p-0 overflow-hidden rounded-[2rem] shadow-2xl">
-                <DialogHeader className="p-5 pb-3 border-b border-border/50">
+            <DialogContent className="max-w-3xl bg-card border-border/70 p-0 flex flex-col gap-0 max-h-[85dvh] overflow-hidden rounded-[2rem] shadow-2xl">
+                <DialogHeader className="shrink-0 p-5 pb-3 border-b border-border/50">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
                             <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/20 text-primary">
@@ -103,7 +103,7 @@ export function GroupStandingsModal({
                     </div>
                 </DialogHeader>
 
-                <div className="p-5 pt-3 space-y-5 max-h-[75vh] overflow-y-auto custom-scrollbar">
+                <div className="flex-1 min-h-0 p-5 pt-3 pb-6 space-y-5 overflow-y-auto overscroll-contain custom-scrollbar">
                     {groups.map(group => {
                         const officialTeams = OFFICIAL_UDL_GROUPS[group] || []
                         const rows: Record<string, any> = {}
