@@ -391,11 +391,29 @@ export const UDL_TEAMS: Record<string, UDLTeamRating> = {
 // UDL fixtures run 10-15 minutes, not 90. Far fewer goals are scored and draws
 // are much more common, so every price below is derived from a Poisson goal
 // model calibrated for that short format instead of a full-length match.
-const UDL_MATCH_GOALS = 1.7        // average goals in one 10-15 minute match
+const UDL_MATCH_GOALS = 1.45       // prior average goals in one 10-15 minute match
 const GOAL_GRID = 8                // scorelines 0..7 per side are enumerated
-const BOOK_MARGIN = 0.08           // 8% overround baked into every price
-const MIN_ODDS = 1.05
-const MAX_ODDS = 15
+const BOOK_MARGIN = 0.10           // 10% overround baked into derivative prices
+const UDL_1X2_MARGIN = 0.14        // UDL 1X2 house calibration margin
+const MIN_ODDS = 1.12
+const MAX_WIN_ODDS = 3.85          // realistic campus-league 1X2 cap (matches admin-actions)
+const MAX_DRAW_ODDS = 1.85
+const MAX_ODDS = 12
+
+export interface UDLTeamFormStat {
+    wins: number
+    draws: number
+    losses: number
+    gf: number
+    ga: number
+    mp: number
+}
+
+export interface UDLMatchOddsOptions {
+    formStats?: Record<string, UDLTeamFormStat>
+    empiricalGoalsPerMatch?: number
+    tournamentDrawRate?: number
+}
 
 function factorial(n: number): number {
     let result = 1
@@ -412,30 +430,42 @@ function poissonGrid(mean: number): number[] {
 }
 
 /** Turns a 0-1 probability into a priced odd with the house margin applied. */
-function price(probability: number): number {
-    if (!(probability > 0)) return MAX_ODDS
-    return Math.max(MIN_ODDS, Math.min(MAX_ODDS, +((1 - BOOK_MARGIN) / probability).toFixed(2)))
+function price(probability: number, maxCap: number = MAX_ODDS): number {
+    if (!(probability > 0)) return maxCap
+    return Math.max(MIN_ODDS, Math.min(maxCap, +((1 - BOOK_MARGIN) / probability).toFixed(2)))
+}
+
+function applyFormToTeam(team: UDLTeamRating, stat?: UDLTeamFormStat): UDLTeamRating {
+    if (!stat || stat.mp <= 0) return team
+    const gd = stat.gf - stat.ga
+    const delta = stat.wins * 4.5 + stat.draws * 0.5 - stat.losses * 4.0 + gd * 1.5
+    return {
+        ...team,
+        overallRating: Math.max(62, Math.min(96, team.overallRating + delta)),
+        attack: Math.max(60, Math.min(96, team.attack + (stat.gf - stat.mp * 0.6) * 3)),
+        defense: Math.max(60, Math.min(96, team.defense + (stat.mp * 0.6 - stat.ga) * 3)),
+    }
 }
 
 /**
- * Calculates fair calibrated odds based on team ratings and last-semester performance.
- * Incorporates:
- * - A short-match goal expectancy (10-15 minute fixtures, low scoring, draws common)
- * - Rating difference (Elo/logistic supremacy) compressed for the short format
- * - Consistent Poisson pricing for every derivative market
- * - Bookmaker margin (~8%)
+ * Calculates fair calibrated odds based on team ratings, last-semester performance,
+ * and current-tournament match results (wins, draws, losses, goal difference).
  */
-export function calculateMatchOdds(teamAId: string, teamBId: string) {
-    const teamA = UDL_TEAMS[teamAId] || { overallRating: 75, defense: 75, attack: 75, name: teamAId };
-    const teamB = UDL_TEAMS[teamBId] || { overallRating: 75, defense: 75, attack: 75, name: teamBId };
+export function calculateMatchOdds(teamAId: string, teamBId: string, options?: UDLMatchOddsOptions) {
+    const baseA = UDL_TEAMS[teamAId] || ({ overallRating: 75, defense: 75, attack: 75, name: teamAId } as UDLTeamRating);
+    const baseB = UDL_TEAMS[teamBId] || ({ overallRating: 75, defense: 75, attack: 75, name: teamBId } as UDLTeamRating);
+    const teamA = applyFormToTeam(baseA, options?.formStats?.[teamAId]);
+    const teamB = applyFormToTeam(baseB, options?.formStats?.[teamBId]);
 
     const ratingDiff = teamA.overallRating - teamB.overallRating
 
-    // A short match gives the stronger side less time to impose itself, so the
-    // ratings gap is compressed (÷45) instead of a full match's ÷32.
-    const supremacy = Math.pow(10, ratingDiff / 45)
+    // Short 10-15 min matches compress skill gaps and elevate upset/draw rates.
+    const supremacy = Math.pow(10, ratingDiff / 75)
     const attackEdge = ((teamA.attack + teamB.attack) - (teamA.defense + teamB.defense)) / 400
-    const totalGoals = Math.min(2.2, Math.max(1.25, UDL_MATCH_GOALS * (1 + attackEdge)))
+    const baseGoalRate = options?.empiricalGoalsPerMatch !== undefined
+        ? options.empiricalGoalsPerMatch * 0.65 + UDL_MATCH_GOALS * 0.35
+        : UDL_MATCH_GOALS
+    const totalGoals = Math.min(1.85, Math.max(1.12, baseGoalRate * (1 + attackEdge)))
     const lambdaA = (totalGoals * supremacy) / (1 + supremacy)
     const lambdaB = totalGoals / (1 + supremacy)
 
@@ -520,10 +550,28 @@ export function calculateMatchOdds(teamAId: string, teamBId: string) {
     const line25 = overUnder(2.5)
     const line35 = overUnder(3.5)
 
+    // Tight UDL 1X2 pricing calibrated to campus short-format bounds (1.35 - 3.85 win, 1.35 - 1.85 draw)
+    const shareA = 1 / (1 + Math.pow(10, -ratingDiff / 40))
+    const shareB = 1 - shareA
+    const absDiff = Math.abs(ratingDiff)
+    let drawProb = absDiff < 8 ? 0.58 : absDiff < 16 ? 0.53 : 0.48
+    if (options?.tournamentDrawRate !== undefined) {
+        drawProb = drawProb * 0.65 + options.tournamentDrawRate * 0.35
+    }
+    const statA = options?.formStats?.[teamAId]
+    const statB = options?.formStats?.[teamBId]
+    const avgTeamDraw = ((statA?.mp ? statA.draws / statA.mp : 0) + (statB?.mp ? statB.draws / statB.mp : 0)) / 2
+    if (avgTeamDraw > 0) drawProb += avgTeamDraw * 0.10
+
+    const oddDraw = +Math.max(1.35, Math.min(MAX_DRAW_ODDS, (1 - UDL_1X2_MARGIN) / drawProb)).toFixed(2)
+    const winPool = 1 - Math.min(0.45, drawProb * 0.78)
+    const oddA = +Math.max(1.35, Math.min(MAX_WIN_ODDS, (1 - UDL_1X2_MARGIN) / (winPool * shareA))).toFixed(2)
+    const oddB = +Math.max(1.35, Math.min(MAX_WIN_ODDS, (1 - UDL_1X2_MARGIN) / (winPool * shareB))).toFixed(2)
+
     const resultMarket = {
-        [teamA.name]: price(probA),
-        "Draw": price(probDraw),
-        [teamB.name]: price(probB)
+        [teamA.name]: oddA,
+        "Draw": oddDraw,
+        [teamB.name]: oddB
     }
 
     return {
@@ -533,17 +581,17 @@ export function calculateMatchOdds(teamAId: string, teamBId: string) {
         extended: {
             "Match Result (1X2)": { ...resultMarket },
             "Double Chance": {
-                "1X": price(probA + probDraw),
-                "12": price(probA + probB),
-                "X2": price(probDraw + probB)
+                "1X": price(probA + probDraw, MAX_WIN_ODDS),
+                "12": price(probA + probB, MAX_WIN_ODDS),
+                "X2": price(probDraw + probB, MAX_WIN_ODDS)
             },
             "Both Teams to Score": {
                 "Yes": price(bothScore),
                 "No": price(1 - bothScore)
             },
             "Draw No Bet": {
-                [teamA.name]: price(probA / (probA + probB)),
-                [teamB.name]: price(probB / (probA + probB))
+                [teamA.name]: +Math.max(1.15, Math.min(MAX_WIN_ODDS, (1 - BOOK_MARGIN) / shareA)).toFixed(2),
+                [teamB.name]: +Math.max(1.15, Math.min(MAX_WIN_ODDS, (1 - BOOK_MARGIN) / shareB)).toFixed(2)
             },
             "Over/Under 0.5 Goals": {
                 "Over 0.5": line05.over,
